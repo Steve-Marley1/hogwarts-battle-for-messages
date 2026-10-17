@@ -1,0 +1,35 @@
+package hogwarts;
+
+/** Hufflepuff student. Moves like a king (any direction, 1-3 tiles). */
+public class Hufflepuff extends OrderOfThePhoenix {
+
+    /** Number of Hufflepuff instances created (the Master counts: it is a Hufflepuff too). */
+    private static int count = 0;
+
+    private static final Direction[] ALLOWED = Direction.values();
+    private static final int MAX_STEPS = 3;
+
+    public Hufflepuff(String name) {
+        super(name);
+        count++;
+    }
+
+    @Override
+    public void move(Map map) {
+        takeTurn(map, ALLOWED, MAX_STEPS);
+    }
+
+    @Override
+    public House getHouse() {
+        return House.HUFFLEPUFF;
+    }
+
+    @Override
+    protected Master getMaster() {
+        return MasterHufflepuff.getInstance();
+    }
+
+    public static int getCount() {
+        return count;
+    }
+}

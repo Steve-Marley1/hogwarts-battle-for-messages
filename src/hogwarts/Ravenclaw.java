@@ -1,0 +1,35 @@
+package hogwarts;
+
+/** Ravenclaw student. Moves like a queen (any direction, 1-4 tiles). */
+public class Ravenclaw extends DarkAlliance {
+
+    /** Number of Ravenclaw instances created (the Master counts: it is a Ravenclaw too). */
+    private static int count = 0;
+
+    private static final Direction[] ALLOWED = Direction.values();
+    private static final int MAX_STEPS = 4;
+
+    public Ravenclaw(String name) {
+        super(name);
+        count++;
+    }
+
+    @Override
+    public void move(Map map) {
+        takeTurn(map, ALLOWED, MAX_STEPS);
+    }
+
+    @Override
+    public House getHouse() {
+        return House.RAVENCLAW;
+    }
+
+    @Override
+    protected Master getMaster() {
+        return MasterRavenclaw.getInstance();
+    }
+
+    public static int getCount() {
+        return count;
+    }
+}
