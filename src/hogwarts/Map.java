@@ -1,0 +1,459 @@
+package hogwarts;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+
+/**
+ * The 2D world of the simulation: a rectangle of width x height tiles with
+ * one SafeZone in each corner.
+ *
+ * Coordinates: x = column (0 on the left), y = row (0 at the top), which
+ * matches the dx / dy of the Direction enum (y grows downwards).
+ *
+ * Corner layout (allies are diagonally opposite, so every SafeZone has an
+ * enemy house as its nearest neighbour):
+ *
+ *     GRYFFINDOR ........ SLYTHERIN
+ *         .                   .
+ *     RAVENCLAW ......... HUFFLEPUFF
+ *
+ * NOTE: this class is called Map, like java.util.Map. Inside the package
+ * "hogwarts", "Map" always means this class: do not write
+ * "import java.util.*;" or "import java.util.Map;" in the project files.
+ */
+public class Map {
+
+    /** Smallest accepted side, so that four SafeZones and corridors fit. */
+    public static final int MIN_SIZE = 10;
+
+    /** How many random layouts placeObstacles() tries before giving up. */
+    private static final int MAX_OBSTACLE_ATTEMPTS = 50;
+
+    /** One line of text explaining the symbols used by render(). */
+    public static final String LEGEND =
+            "G H R S = Masters   g h r s = students   x = petrified   # = obstacle   : = SafeZone   . = free";
+
+    private final int width;
+    private final int height;
+    private final Tile[][] tiles;          // tiles[y][x]
+    private final SafeZone[] safeZones;    // indexed by House.ordinal()
+
+    // ------------------------------------------------------------------
+    // Constructors
+    // ------------------------------------------------------------------
+
+    /**
+     * Map with default SafeZones of one fifth of each side (at least 3x3).
+     * The four zones then cover about 16% of the map, below the 50%
+     * advised by the assignment.
+     */
+    public Map(int width, int height) {
+        this(width, height, Math.max(3, width / 5), Math.max(3, height / 5));
+    }
+
+    /** Map with SafeZones of the given size. */
+    public Map(int width, int height, int zoneWidth, int zoneHeight) {
+        if (width < MIN_SIZE || height < MIN_SIZE) {
+            throw new IllegalArgumentException("The map must be at least " + MIN_SIZE + "x" + MIN_SIZE);
+        }
+        if (zoneWidth < 2 || zoneHeight < 2) {
+            throw new IllegalArgumentException("A SafeZone must be at least 2x2");
+        }
+        // Leave at least 3 columns / rows between two zones: a free border
+        // around each zone plus a corridor in the middle.
+        if (2 * zoneWidth + 3 > width || 2 * zoneHeight + 3 > height) {
+            throw new IllegalArgumentException("SafeZones too large for this map");
+        }
+        if (4 * zoneWidth * zoneHeight > (width * height) / 2) {
+            throw new IllegalArgumentException("The four SafeZones must cover less than half of the map");
+        }
+
+        this.width = width;
+        this.height = height;
+        this.tiles = new Tile[height][width];
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                tiles[y][x] = new Tile(x, y);
+            }
+        }
+
+        this.safeZones = new SafeZone[House.values().length];
+        createSafeZones(zoneWidth, zoneHeight);
+    }
+
+    /** Builds the four corner SafeZones; each Master stands on the map corner. */
+    private void createSafeZones(int zoneWidth, int zoneHeight) {
+        int right = width - zoneWidth;
+        int bottom = height - zoneHeight;
+
+        addSafeZone(new SafeZone(House.GRYFFINDOR, 0, 0, zoneWidth, zoneHeight),
+                tiles[0][0]);
+        addSafeZone(new SafeZone(House.SLYTHERIN, right, 0, zoneWidth, zoneHeight),
+                tiles[0][width - 1]);
+        addSafeZone(new SafeZone(House.RAVENCLAW, 0, bottom, zoneWidth, zoneHeight),
+                tiles[height - 1][0]);
+        addSafeZone(new SafeZone(House.HUFFLEPUFF, right, bottom, zoneWidth, zoneHeight),
+                tiles[height - 1][width - 1]);
+    }
+
+    private void addSafeZone(SafeZone zone, Tile masterTile) {
+        safeZones[zone.getOwner().ordinal()] = zone;
+        for (int y = zone.getTop(); y < zone.getTop() + zone.getHeight(); y++) {
+            for (int x = zone.getLeft(); x < zone.getLeft() + zone.getWidth(); x++) {
+                tiles[y][x].setSafeZone(zone);
+            }
+        }
+        zone.setMasterTile(masterTile);
+    }
+
+    // ------------------------------------------------------------------
+    // Obstacles
+    // ------------------------------------------------------------------
+
+    /**
+     * Randomly turns free tiles into obstacles, each with probability
+     * 'chance' (for example 0.10 for about 10% of the open field).
+     *
+     * Rules that keep the game playable:
+     *  - never inside a SafeZone, nor on the tiles touching one, so every
+     *    zone keeps free exits;
+     *  - the four SafeZones must stay connected by straight (N/E/S/W) paths,
+     *    so even a rook can reach every area. If a random layout cuts the
+     *    map, another one is drawn. After MAX_OBSTACLE_ATTEMPTS failures the
+     *    map is left without obstacles.
+     *
+     * Call it before placing any individual.
+     */
+    public void placeObstacles(double chance) {
+        if (chance < 0 || chance >= 1) {
+            throw new IllegalArgumentException("chance must be in [0, 1)");
+        }
+        for (int attempt = 0; attempt < MAX_OBSTACLE_ATTEMPTS; attempt++) {
+            clearObstacles();
+            for (Tile[] row : tiles) {
+                for (Tile tile : row) {
+                    if (canHoldObstacle(tile) && RandomGenerator.chance(chance)) {
+                        tile.setObstacle(true);
+                    }
+                }
+            }
+            if (allSafeZonesConnected()) {
+                return;
+            }
+        }
+        clearObstacles();
+    }
+
+    /** Number of obstacle tiles (petrified individuals not included). */
+    public int countObstacles() {
+        int count = 0;
+        for (Tile[] row : tiles) {
+            for (Tile tile : row) {
+                if (tile.hasObstacle()) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    private void clearObstacles() {
+        for (Tile[] row : tiles) {
+            for (Tile tile : row) {
+                tile.setObstacle(false);
+            }
+        }
+    }
+
+    /** Free, outside every SafeZone and not touching one. */
+    private boolean canHoldObstacle(Tile tile) {
+        if (!tile.isFree() || tile.isInSafeZone()) {
+            return false;
+        }
+        for (Tile neighbour : getNeighbours(tile)) {
+            if (neighbour.isInSafeZone()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Breadth-first search over the open field (tiles outside the SafeZones
+     * and without obstacle), using straight moves only. Returns true if the
+     * field touching each of the four SafeZones is one connected area.
+     */
+    private boolean allSafeZonesConnected() {
+        boolean[][] reached = new boolean[height][width];
+        Deque<Tile> toVisit = new ArrayDeque<>();
+
+        // Start on the tile just below the Gryffindor zone (top-left corner).
+        // It touches the zone, so it is never an obstacle.
+        SafeZone gryffindor = getSafeZone(House.GRYFFINDOR);
+        Tile start = tiles[gryffindor.getTop() + gryffindor.getHeight()][gryffindor.getLeft()];
+        reached[start.getY()][start.getX()] = true;
+        toVisit.add(start);
+
+        Direction[] straight = { Direction.N, Direction.E, Direction.S, Direction.W };
+        while (!toVisit.isEmpty()) {
+            Tile current = toVisit.poll();
+            for (Direction d : straight) {
+                Tile next = getNextTile(current, d);
+                if (next != null && !reached[next.getY()][next.getX()]
+                        && !next.hasObstacle() && !next.isInSafeZone()) {
+                    reached[next.getY()][next.getX()] = true;
+                    toVisit.add(next);
+                }
+            }
+        }
+
+        for (SafeZone zone : safeZones) {
+            if (!touchesReachedField(zone, reached)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** True if a tile of the zone has a straight neighbour in the reached field. */
+    private boolean touchesReachedField(SafeZone zone, boolean[][] reached) {
+        Direction[] straight = { Direction.N, Direction.E, Direction.S, Direction.W };
+        for (int y = zone.getTop(); y < zone.getTop() + zone.getHeight(); y++) {
+            for (int x = zone.getLeft(); x < zone.getLeft() + zone.getWidth(); x++) {
+                for (Direction d : straight) {
+                    Tile next = getNextTile(tiles[y][x], d);
+                    if (next != null && !zone.contains(next) && reached[next.getY()][next.getX()]) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------
+    // Navigation (used by LivingBeing.takeTurn / walk)
+    // ------------------------------------------------------------------
+
+    /** The tile at column x, row y, or null outside the map. */
+    public Tile getTile(int x, int y) {
+        if (x < 0 || x >= width || y < 0 || y >= height) {
+            return null;
+        }
+        return tiles[y][x];
+    }
+
+    /**
+     * All the tiles around 'tile', diagonals included:
+     * 3 in a corner of the map, 5 on a side, 8 elsewhere.
+     */
+    public Tile[] getNeighbours(Tile tile) {
+        List<Tile> neighbours = new ArrayList<>();
+        for (Direction d : Direction.values()) {
+            Tile next = getNextTile(tile, d);
+            if (next != null) {
+                neighbours.add(next);
+            }
+        }
+        return neighbours.toArray(new Tile[0]);
+    }
+
+    /** The next tile from 'from' in direction d, or null at the border of the map. */
+    public Tile getNextTile(Tile from, Direction d) {
+        if (from == null || d == null) {
+            return null;
+        }
+        return getTile(from.getX() + d.getDx(), from.getY() + d.getDy());
+    }
+
+    /**
+     * The direction a tired individual should take to go home.
+     * Outside its SafeZone it heads for the nearest tile of the zone; inside,
+     * it heads for its Master. The result is one of the 8 directions; the
+     * caller (LivingBeing) then keeps the closest direction its house is
+     * allowed to use (rook, bishop...).
+     */
+    public Direction directionToSafeZone(LivingBeing being) {
+        Tile from = being.getTile();
+        if (from == null) {
+            throw new IllegalStateException(being.getName() + " is not on the map");
+        }
+        SafeZone home = getSafeZone(being.getHouse());
+
+        int targetX;
+        int targetY;
+        if (home.contains(from)) {
+            targetX = home.getMasterTile().getX();
+            targetY = home.getMasterTile().getY();
+        } else {
+            targetX = clamp(from.getX(), home.getLeft(), home.getLeft() + home.getWidth() - 1);
+            targetY = clamp(from.getY(), home.getTop(), home.getTop() + home.getHeight() - 1);
+        }
+
+        int dx = Integer.signum(targetX - from.getX());
+        int dy = Integer.signum(targetY - from.getY());
+        Direction d = directionOf(dx, dy);
+        if (d != null) {
+            return d;
+        }
+        // Already on the target tile: keep going the same way.
+        return being.getLastDirection() != null ? being.getLastDirection() : Direction.N;
+    }
+
+    /**
+     * False if 'tile' is in the SafeZone of another house: for strangers,
+     * the outline of a SafeZone acts like obstacles.
+     */
+    public boolean canEnter(LivingBeing being, Tile tile) {
+        if (tile == null) {
+            return false;
+        }
+        SafeZone zone = tile.getSafeZone();
+        return zone == null || zone.isAccessibleTo(being);
+    }
+
+    /**
+     * Moves 'being' onto tile 'to' and frees the tile it leaves.
+     * This is the ONLY way an individual changes tile, so a tile can never
+     * hold two individuals.
+     */
+    public void moveBeing(LivingBeing being, Tile to) {
+        if (to == null) {
+            throw new IllegalArgumentException("Destination tile is null");
+        }
+        if (to.hasObstacle() || (to.getOccupant() != null && to.getOccupant() != being)) {
+            throw new IllegalStateException("Tile " + to + " is not free");
+        }
+        Tile from = being.getTile();
+        if (from != null) {
+            from.setOccupant(null);
+        }
+        to.setOccupant(being);
+        being.setTile(to);
+    }
+
+    // ------------------------------------------------------------------
+    // Set-up helpers (for the Simulation)
+    // ------------------------------------------------------------------
+
+    /**
+     * Puts an individual in its own SafeZone at the start of the game:
+     * a Master goes on the Master tile (corner of the map), a student on a
+     * random free tile of the zone.
+     *
+     * @return the tile where the individual was placed
+     */
+    public Tile placeInSafeZone(LivingBeing being) {
+        SafeZone home = getSafeZone(being.getHouse());
+        Tile target;
+        if (being instanceof Master) {
+            target = home.getMasterTile();
+        } else {
+            List<Tile> free = getFreeTiles(home);
+            free.remove(home.getMasterTile());
+            if (free.isEmpty()) {
+                throw new IllegalStateException(home + " is full");
+            }
+            target = RandomGenerator.pick(free);
+        }
+        moveBeing(being, target);
+        return target;
+    }
+
+    /** Free tiles of a SafeZone. */
+    public List<Tile> getFreeTiles(SafeZone zone) {
+        List<Tile> free = new ArrayList<>();
+        for (int y = zone.getTop(); y < zone.getTop() + zone.getHeight(); y++) {
+            for (int x = zone.getLeft(); x < zone.getLeft() + zone.getWidth(); x++) {
+                if (tiles[y][x].isFree()) {
+                    free.add(tiles[y][x]);
+                }
+            }
+        }
+        return free;
+    }
+
+    // ------------------------------------------------------------------
+    // Getters
+    // ------------------------------------------------------------------
+    public int getWidth() { return width; }
+    public int getHeight() { return height; }
+
+    /** The SafeZone of a house. */
+    public SafeZone getSafeZone(House house) {
+        return safeZones[house.ordinal()];
+    }
+
+    /** A copy of the array, so nobody outside can replace a zone. */
+    public SafeZone[] getSafeZones() {
+        return safeZones.clone();
+    }
+
+    // ------------------------------------------------------------------
+    // Console display
+    // ------------------------------------------------------------------
+
+    /**
+     * ASCII picture of the map, one character per tile (see LEGEND).
+     * Used by the console display at every time step.
+     */
+    public String render() {
+        StringBuilder sb = new StringBuilder();
+        String border = "+" + "-".repeat(2 * width + 1) + "+\n";
+        sb.append(border);
+        for (int y = 0; y < height; y++) {
+            sb.append("| ");
+            for (int x = 0; x < width; x++) {
+                sb.append(symbolOf(tiles[y][x])).append(' ');
+            }
+            sb.append("|\n");
+        }
+        sb.append(border);
+        return sb.toString();
+    }
+
+    private char symbolOf(Tile tile) {
+        if (tile.hasObstacle()) {
+            return '#';
+        }
+        LivingBeing being = tile.getOccupant();
+        if (being != null) {
+            if (!being.isActive()) {
+                return 'x';
+            }
+            char letter = letterOf(being.getHouse());
+            return (being instanceof Master) ? letter : Character.toLowerCase(letter);
+        }
+        return tile.isInSafeZone() ? ':' : '.';
+    }
+
+    /** One capital letter per house, used on the map and in the logs. */
+    public static char letterOf(House house) {
+        return switch (house) {
+            case GRYFFINDOR -> 'G';
+            case HUFFLEPUFF -> 'H';
+            case RAVENCLAW -> 'R';
+            case SLYTHERIN -> 'S';
+        };
+    }
+
+    private static Direction directionOf(int dx, int dy) {
+        for (Direction d : Direction.values()) {
+            if (d.getDx() == dx && d.getDy() == dy) {
+                return d;
+            }
+        }
+        return null; // dx == dy == 0
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    @Override
+    public String toString() {
+        return render();
+    }
+}
