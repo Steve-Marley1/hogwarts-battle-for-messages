@@ -111,16 +111,21 @@ public abstract class LivingBeing {
         for (int i = 0; i < steps; i++) {
             Tile next = map.getNextTile(tile, d);
 
-            // Border of the map, obstacle, petrified being or foreign SafeZone:
-            // stop in front of it and lose as many EP as there were tiles left.
-            if (next == null || next.isBlocked() || !map.canEnter(this, next)) {
+            // Border of the map, obstacle, petrified being, a Master or a foreign
+            // SafeZone: stop in front of it and lose as many EP as there were
+            // tiles left (only outside the own SafeZone: EP is never spent at home).
+            if (next == null || next.isBlocked() || next.getOccupant() instanceof Master
+                    || !map.canEnter(this, next)) {
                 lastMoveBlocked = true;
-                consumeEnergy(steps - i);
+                if (!isInOwnSafeZone()) {
+                    consumeEnergy(steps - i);
+                }
                 return;
             }
 
             // Another individual is on the path: stop in front of it, MEETING.
             if (next.getOccupant() != null) {
+                lastMoveBlocked = true;
                 Encounter.meet(this, next.getOccupant());
                 return;
             }
@@ -129,6 +134,8 @@ public abstract class LivingBeing {
             map.moveBeing(this, next);
             if (!isInOwnSafeZone()) {
                 consumeEnergy(COST_PER_TILE); // moving inside own SafeZone is free
+            } else {
+                deliverToMaster(); // hand the spells in as soon as it is home
             }
             if (!isActive()) {
                 return; // ran out of energy on this tile
