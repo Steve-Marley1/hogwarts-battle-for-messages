@@ -82,8 +82,17 @@ public final class Encounter {
                 + ", " + b.getName() + " gets " + Arrays.toString(toB));
     }
 
-    /** Opposing alliances: duel, then the winner takes spells from the loser. */
+    /**
+     * Opposing alliances: duel, then the winner takes spells from the loser.
+     * "Strictly no confrontation can take place in a SafeZone": if one of the
+     * two stands in a SafeZone (e.g. a student stepping out of its own zone
+     * onto an enemy waiting at the edge), nothing happens.
+     */
     private static void confront(LivingBeing a, LivingBeing b) {
+        if (isInAnySafeZone(a) || isInAnySafeZone(b)) {
+            log.add(tag(a) + " x " + tag(b) + " no duel: one of them is in a SafeZone");
+            return;
+        }
         LivingBeing winner = duel(a, b);
         LivingBeing loser = (winner == a) ? b : a;
         String[] taken = winner.getMessages().stealRandomFrom(loser.getMessages(),
@@ -126,6 +135,11 @@ public final class Encounter {
     // ------------------------------------------------------------------
     // Log and statistics
     // ------------------------------------------------------------------
+
+    /** True if the being stands on a tile that belongs to a SafeZone (any house). */
+    private static boolean isInAnySafeZone(LivingBeing being) {
+        return being.getTile() != null && being.getTile().isInSafeZone();
+    }
 
     /** Short label such as "[g] Harry". */
     private static String tag(LivingBeing being) {

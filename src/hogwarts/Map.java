@@ -303,11 +303,17 @@ public class Map {
     }
 
     /**
-     * False if 'tile' is in the SafeZone of another house: for strangers,
-     * the outline of a SafeZone acts like obstacles.
+     * True if 'being' may step onto 'tile'. False when:
+     *  - the tile is outside the map (null),
+     *  - it is blocked: an obstacle or a petrified individual,
+     *  - a Master stands on it (Masters never move, they block like obstacles),
+     *  - it is in the SafeZone of another house: for strangers, the outline
+     *    of a SafeZone acts like obstacles.
+     * An ACTIVE individual on the tile does NOT make it false: walking into
+     * him is a Meeting, checked by the caller right after this method.
      */
     public boolean canEnter(LivingBeing being, Tile tile) {
-        if (tile == null) {
+        if (tile == null || tile.isBlocked() || tile.getOccupant() instanceof Master) {
             return false;
         }
         SafeZone zone = tile.getSafeZone();
