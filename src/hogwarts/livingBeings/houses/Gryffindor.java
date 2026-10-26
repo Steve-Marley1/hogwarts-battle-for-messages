@@ -1,4 +1,11 @@
-package hogwarts;
+package hogwarts.livingBeings.houses;
+
+import hogwarts.livingBeings.House;
+import hogwarts.livingBeings.masters.Master;
+import hogwarts.livingBeings.masters.MasterGryffindor;
+import hogwarts.livingBeings.alliances.OrderOfThePhoenix;
+import hogwarts.simulation.enums.Direction;
+import hogwarts.environment.Map;
 
 /** Gryffindor student. Moves like a rook (straight lines, 1-5 tiles). */
 public class Gryffindor extends OrderOfThePhoenix {

@@ -1,4 +1,4 @@
-package hogwarts;
+package hogwarts.utils;
 
 import java.util.Collections;
 import java.util.List;

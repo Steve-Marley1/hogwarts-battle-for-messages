@@ -1,4 +1,10 @@
-package hogwarts;
+package hogwarts.simulation;
+
+import hogwarts.environment.Map;
+import hogwarts.livingBeings.LivingBeing;
+import hogwarts.livingBeings.masters.Master;
+import hogwarts.simulation.enums.DuelSpell;
+import hogwarts.utils.RandomGenerator;
 
 import java.util.ArrayList;
 import java.util.Arrays;

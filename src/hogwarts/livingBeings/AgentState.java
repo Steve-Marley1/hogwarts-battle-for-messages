@@ -1,4 +1,4 @@
-package hogwarts;
+package hogwarts.livingBeings;
 
 /**
  * Life-cycle state of a living being (see the state diagram).

@@ -1,4 +1,7 @@
-package hogwarts;
+package hogwarts.livingBeings.masters;
+
+import hogwarts.environment.Map;
+import hogwarts.livingBeings.houses.Gryffindor;
 
 /**
  * Singleton: the one and only Master of Gryffindor.

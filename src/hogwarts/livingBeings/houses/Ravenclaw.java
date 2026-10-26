@@ -1,4 +1,11 @@
-package hogwarts;
+package hogwarts.livingBeings.houses;
+
+import hogwarts.livingBeings.House;
+import hogwarts.livingBeings.masters.Master;
+import hogwarts.livingBeings.masters.MasterRavenclaw;
+import hogwarts.livingBeings.alliances.DarkAlliance;
+import hogwarts.simulation.enums.Direction;
+import hogwarts.environment.Map;
 
 /** Ravenclaw student. Moves like a queen (any direction, 1-4 tiles). */
 public class Ravenclaw extends DarkAlliance {

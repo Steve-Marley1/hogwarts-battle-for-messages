@@ -1,4 +1,4 @@
-package hogwarts;
+package hogwarts.simulation.enums;
 
 /**
  * The 8 compass directions.

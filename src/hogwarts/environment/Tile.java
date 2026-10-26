@@ -1,4 +1,6 @@
-package hogwarts;
+package hogwarts.environment;
+
+import hogwarts.livingBeings.LivingBeing;
 
 /**
  * One box of the Map, identified by its column (x) and row (y).

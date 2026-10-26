@@ -1,4 +1,6 @@
-package hogwarts;
+package hogwarts.livingBeings.alliances;
+
+import hogwarts.livingBeings.LivingBeing;
 
 /** Alliance A (the "good" side): Gryffindor + Hufflepuff. */
 public abstract class OrderOfThePhoenix extends LivingBeing {

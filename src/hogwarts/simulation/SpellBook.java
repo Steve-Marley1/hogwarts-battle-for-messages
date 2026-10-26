@@ -1,4 +1,6 @@
-package hogwarts;
+package hogwarts.simulation;
+
+import hogwarts.utils.RandomGenerator;
 
 import java.util.ArrayList;
 import java.util.Arrays;

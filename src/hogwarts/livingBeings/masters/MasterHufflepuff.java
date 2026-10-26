@@ -1,4 +1,7 @@
-package hogwarts;
+package hogwarts.livingBeings.masters;
+
+import hogwarts.environment.Map;
+import hogwarts.livingBeings.houses.Hufflepuff;
 
 /**
  * Singleton: the one and only Master of Hufflepuff.

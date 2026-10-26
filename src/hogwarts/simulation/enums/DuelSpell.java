@@ -1,4 +1,4 @@
-package hogwarts;
+package hogwarts.simulation.enums;
 
 /**
  * The three duel spells, a wizard version of rock-paper-scissors:

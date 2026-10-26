@@ -1,0 +1,152 @@
+
+package hogwarts.simulation;
+
+import hogwarts.environment.Map;
+import hogwarts.livingBeings.LivingBeing;
+
+import java.util.List;
+
+public final class SimulationPrinter {
+
+    /**
+     * Displays the initial state before the simulation starts.
+     */
+    public void displayInitialState(
+            Map map,
+            List<LivingBeing> mobileBeings,
+            SimulationResults results) {
+
+        System.out.println("=== INITIAL STATE ===");
+        System.out.println(map.render());
+
+        displayMobileBeings(mobileBeings);
+        displayScores(results);
+
+        System.out.println("Encounters:");
+        System.out.println("  None yet.");
+    }
+
+    /**
+     * Displays the state after one simulation step.
+     */
+    public void displayStep(
+            int step,
+            Map map,
+            List<LivingBeing> mobileBeings,
+            SimulationResults results) {
+
+        System.out.println("\n=== STATE AFTER STEP " + step + " ===");
+        System.out.println(map.render());
+
+        displayMobileBeings(mobileBeings);
+        displayScores(results);
+    }
+
+    private void displayMobileBeings(
+            List<LivingBeing> mobileBeings) {
+
+        System.out.println("Mobile beings:");
+
+        for (LivingBeing being : mobileBeings) {
+            System.out.println("  " + being.describe());
+        }
+    }
+
+    private void displayScores(SimulationResults results) {
+        System.out.println("Scores:");
+
+        for (String scoreLine : results.getScoreLines()) {
+            System.out.println("  " + scoreLine);
+        }
+    }
+
+    /**
+     * Displays the complete encounter history once.
+     */
+    private void displayEncounters() {
+        System.out.println("\n=== ENCOUNTER HISTORY ===");
+
+        List<String> events = Encounter.getLog();
+
+        if (events.isEmpty()) {
+            System.out.println("  No encounters occurred.");
+            return;
+        }
+
+        for (String event : events) {
+            System.out.println("  " + event);
+        }
+    }
+
+    public void displayMovementReportHeader(int step) {
+        System.out.println(
+                "\n=== MOVEMENT REPORT — STEP " + step + " ===");
+    }
+
+    public void displayMovementReport(
+            int step,
+            LivingBeing being,
+            int oldX,
+            int oldY,
+            int oldEnergy,
+            int newX,
+            int newY,
+            int newEnergy) {
+
+        boolean moved = oldX != newX || oldY != newY;
+
+        System.out.println("\n" + being.getName());
+        System.out.println(
+                "  Result: " + (moved ? "Moved" : "Did not move"));
+        System.out.println("  Reason: " + being.getLastTurnReason());
+
+        System.out.printf(
+                "  Position: (%d,%d) -> (%d,%d)%n",
+                oldX, oldY, newX, newY);
+
+        System.out.printf(
+                "  Tiles moved: %d%n",
+                being.getLastTurnTilesMoved());
+
+        System.out.printf(
+                "  Energy: %d -> %d%n",
+                oldEnergy, newEnergy);
+
+        System.out.println("  State: " + being.getState());
+    }
+
+    /**
+     * Displays the final simulation outcome and encounter history.
+     */
+    public void displayResult(SimulationResults results) {
+        System.out.println("\n=== FINAL RESULT ===");
+
+        List<String> winners = results.getWinningHouses();
+
+        if (!winners.isEmpty()) {
+            if (winners.size() == 1) {
+                System.out.println("Winner: " + winners.get(0));
+            } else {
+                System.out.println(
+                        "Draw between: " + String.join(", ", winners));
+            }
+        } else {
+            List<String> highestScoringHouses =
+                    results.getHighestScoringHouses();
+
+            System.out.println(
+                    "No house collected all messages before the simulation ended.");
+
+            if (highestScoringHouses.size() == 1) {
+                System.out.println(
+                        "Highest score: " + highestScoringHouses.get(0));
+            } else {
+                System.out.println(
+                        "Highest score shared by: "
+                                + String.join(", ", highestScoringHouses));
+            }
+        }
+
+        displayEncounters();
+    }
+}

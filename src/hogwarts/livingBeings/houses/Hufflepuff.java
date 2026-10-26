@@ -1,4 +1,11 @@
-package hogwarts;
+package hogwarts.livingBeings.houses;
+
+import hogwarts.livingBeings.House;
+import hogwarts.livingBeings.masters.Master;
+import hogwarts.livingBeings.masters.MasterHufflepuff;
+import hogwarts.livingBeings.alliances.OrderOfThePhoenix;
+import hogwarts.simulation.enums.Direction;
+import hogwarts.environment.Map;
 
 /** Hufflepuff student. Moves like a king (any direction, 1-3 tiles). */
 public class Hufflepuff extends OrderOfThePhoenix {

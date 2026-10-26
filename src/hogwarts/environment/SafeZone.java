@@ -1,4 +1,7 @@
-package hogwarts;
+package hogwarts.environment;
+
+import hogwarts.livingBeings.House;
+import hogwarts.livingBeings.LivingBeing;
 
 /**
  * The private area of one house, in a corner of the Map.

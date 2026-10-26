@@ -1,0 +1,412 @@
+
+package hogwarts.livingBeings;
+
+import hogwarts.environment.Map;
+import hogwarts.environment.Tile;
+import hogwarts.livingBeings.masters.Master;
+import hogwarts.simulation.enums.Direction;
+import hogwarts.simulation.Encounter;
+import hogwarts.simulation.SpellBook;
+import hogwarts.utils.RandomGenerator;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * Root of the living part of the simulation (students and Masters).
+ * <p>
+ * move(), isAllyOf(), getHouse() and getMaster() are polymorphic: every
+ * subclass answers them in its own way. Common behaviour such as energy,
+ * walking, resting, delivering spells and movement tracking lives here.
+ */
+public abstract class LivingBeing {
+
+    // ------------------------------------------------------------------
+    // Static members
+    // ------------------------------------------------------------------
+
+    private static int totalCount = 0;
+
+    /**
+     * Energy rules.
+     */
+    public static final int MAX_ENERGY = 100;
+    public static final int RECOVERY_PER_ACTION = 25;
+    public static final int COST_PER_TILE = 1;
+    public static final double TIRED_RATIO = 0.20;
+
+    // ------------------------------------------------------------------
+    // Attributes
+    // ------------------------------------------------------------------
+
+    protected String name;
+    protected Tile tile;
+    protected SpellBook messages;
+    protected int energyPoints;
+    protected int maxEnergyPoints;
+    protected Direction lastDirection;
+    protected boolean lastMoveBlocked;
+    protected AgentState state;
+
+    // Movement report for the most recent turn
+    protected String lastTurnReason;
+    protected int lastTurnTilesMoved;
+
+    // ------------------------------------------------------------------
+    // Constructor
+    // ------------------------------------------------------------------
+
+    protected LivingBeing(String name) {
+        this.name = name;
+        this.maxEnergyPoints = MAX_ENERGY;
+        this.energyPoints = MAX_ENERGY;
+        this.messages = new SpellBook();
+        this.state = AgentState.RESTING;
+        this.lastDirection = null;
+        this.lastMoveBlocked = false;
+        this.lastTurnReason = "Turn has not started.";
+        this.lastTurnTilesMoved = 0;
+        totalCount++;
+    }
+
+    // ------------------------------------------------------------------
+    // Polymorphic methods
+    // ------------------------------------------------------------------
+
+    /**
+     * One turn of this being.
+     */
+    public abstract void move(Map map);
+
+    /**
+     * True if other belongs to the same alliance.
+     */
+    public abstract boolean isAllyOf(LivingBeing other);
+
+    public abstract House getHouse();
+
+    /**
+     * The singleton Master of this being's house.
+     */
+    protected abstract Master getMaster();
+
+    // ------------------------------------------------------------------
+    // Turn logic
+    // ------------------------------------------------------------------
+
+    /**
+     * Executes one turn using the movement rules supplied by the subclass.
+     */
+    protected void takeTurn(Map map, Direction[] allowed, int maxSteps) {
+        lastTurnTilesMoved = 0;
+        lastMoveBlocked = false;
+        lastTurnReason = "No movement occurred.";
+
+        if (!isActive()) {
+            lastTurnReason = "Cannot act because this individual is petrified.";
+            return;
+        }
+
+        // In its own SafeZone, deliver spells and recover energy if necessary.
+        if (isInOwnSafeZone()) {
+            deliverToMaster();
+
+            if (energyPoints < maxEnergyPoints) {
+                int energyBefore = energyPoints;
+                rest(map);
+
+                lastTurnReason = "Rested in the home SafeZone and recovered "
+                        + (energyPoints - energyBefore) + " energy point(s).";
+                return;
+            }
+        }
+
+        // Choose the number of steps for this turn.
+        int steps = RandomGenerator.between(1, maxSteps);
+
+        if (isTired()) {
+            state = AgentState.GOING_HOME;
+
+            Direction wanted = map.directionToSafeZone(this);
+            Direction chosen = closestAllowed(wanted, allowed);
+
+            lastTurnReason = "Tried to return home toward " + chosen
+                    + " (planned steps: " + steps + ").";
+
+            walk(map, chosen, steps);
+        } else {
+            state = AgentState.EXPLORING;
+
+            Direction chosen = randomAllowed(allowed);
+
+            lastTurnReason = "Explored toward " + chosen
+                    + " (planned steps: " + steps + ").";
+
+            walk(map, chosen, steps);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Walking and movement explanations
+    // ------------------------------------------------------------------
+
+    /**
+     * Walks up to the requested number of tiles.
+     * The reason records the actual outcome, including partial movement
+     * followed by a blocked tile or an encounter.
+     */
+
+    protected void walk(Map map, Direction d, int steps) {
+        lastDirection = d;
+        lastMoveBlocked = false;
+
+        for (int i = 0; i < steps; i++) {
+            Tile next = map.getNextTile(tile, d);
+
+            // The attempted step costs energy outside the home SafeZone.
+            boolean outsideSafeZone = !isInOwnSafeZone();
+
+            if (next == null) {
+                chargeAttemptedStep(outsideSafeZone);
+                stopWalking("Stopped because the map boundary was reached.");
+                return;
+            }
+
+            if (next.isBlocked()) {
+                String reason;
+
+                if (next.hasObstacle()) {
+                    reason = "Stopped because an obstacle blocked the next tile.";
+                } else if (next.getOccupant() != null
+                        && !next.getOccupant().isActive()) {
+                    reason = "Stopped because a petrified individual blocked the next tile.";
+                } else {
+                    reason = "Stopped because the next tile was blocked.";
+                }
+
+                chargeAttemptedStep(outsideSafeZone);
+                stopWalking(reason);
+                return;
+            }
+
+            if (next.getOccupant() instanceof Master) {
+                chargeAttemptedStep(outsideSafeZone);
+                stopWalking("Stopped because a Master occupied the next tile.");
+                return;
+            }
+
+            if (!map.canEnter(this, next)) {
+                chargeAttemptedStep(outsideSafeZone);
+                stopWalking("Stopped because the next tile is in an inaccessible SafeZone.");
+                return;
+            }
+
+            // Encounters also count as an attempted step.
+            if (next.getOccupant() != null) {
+                LivingBeing other = next.getOccupant();
+
+                chargeAttemptedStep(outsideSafeZone);
+                lastMoveBlocked = true;
+                lastTurnReason = "Stopped to meet " + other.getName()
+                        + " on the next tile.";
+
+                Encounter.meet(this, other);
+                return;
+            }
+
+            // A successful step.
+            map.moveBeing(this, next);
+            lastTurnTilesMoved++;
+
+            chargeAttemptedStep(outsideSafeZone);
+
+            if (isInOwnSafeZone()) {
+                deliverToMaster();
+            }
+
+            if (!isActive()) {
+                lastTurnReason = "Became petrified after running out of energy.";
+                return;
+            }
+        }
+
+        lastTurnReason = "Completed the planned walk toward " + d
+                + ", moving " + lastTurnTilesMoved + " tile(s).";
+    }
+
+    private void chargeAttemptedStep(boolean outsideSafeZone) {
+        if (outsideSafeZone) {
+            consumeEnergy(COST_PER_TILE);
+        }
+    }
+
+
+    /**
+     * Records a blocked movement and preserves the original energy rules:
+     * outside its own SafeZone, the individual loses energy for the
+     * remaining planned steps.
+     */
+
+    private void stopWalking(String reason) {
+        lastMoveBlocked = true;
+        lastTurnReason = reason;
+
+        if (!isActive()) {
+            lastTurnReason += " The individual became petrified.";
+        }
+    }
+
+
+    /**
+     * Recovers energy while inside the SafeZone.
+     */
+    protected void rest(Map map) {
+        state = AgentState.RESTING;
+        recoverEnergy(RECOVERY_PER_ACTION);
+    }
+
+    protected boolean isInOwnSafeZone() {
+        return tile != null
+                && tile.getSafeZone() != null
+                && tile.getSafeZone().getOwner() == getHouse();
+    }
+
+    /**
+     * The Master copies our spells; the student retains their own copies.
+     */
+    protected void deliverToMaster() {
+        getMaster().collectMessages(this);
+    }
+
+    // ------------------------------------------------------------------
+    // Direction helpers
+    // ------------------------------------------------------------------
+
+    /**
+     * Chooses a random allowed direction.
+     */
+    private Direction randomAllowed(Direction[] allowed) {
+        return RandomGenerator.pick(candidates(allowed));
+    }
+
+    /**
+     * Chooses the allowed direction closest to the desired direction.
+     */
+    private Direction closestAllowed(Direction wanted, Direction[] allowed) {
+        List<Direction> options = candidates(allowed);
+        Direction best = options.get(0);
+        int bestDistance = Integer.MAX_VALUE;
+
+        for (Direction d : options) {
+            int diff = Math.abs(d.ordinal() - wanted.ordinal());
+            int distance = Math.min(
+                    diff, Direction.values().length - diff);
+
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = d;
+            }
+        }
+
+        return best;
+    }
+
+    /**
+     * Returns allowed directions, excluding the last blocked direction.
+     */
+    private List<Direction> candidates(Direction[] allowed) {
+        List<Direction> options = new ArrayList<>(Arrays.asList(allowed));
+
+        if (lastMoveBlocked && lastDirection != null && options.size() > 1) {
+            options.remove(lastDirection);
+        }
+
+        return options;
+    }
+
+    // ------------------------------------------------------------------
+    // Energy handling
+    // ------------------------------------------------------------------
+
+    protected void consumeEnergy(int amount) {
+        energyPoints = Math.max(0, energyPoints - amount);
+
+        if (energyPoints == 0) {
+            becomeObstacle();
+        }
+    }
+
+    protected void recoverEnergy(int amount) {
+        energyPoints = Math.min(maxEnergyPoints, energyPoints + amount);
+    }
+
+    protected boolean isTired() {
+        return energyPoints < TIRED_RATIO * maxEnergyPoints;
+    }
+
+    /**
+     * At zero energy, the individual becomes petrified and loses its spells.
+     */
+    protected void becomeObstacle() {
+        state = AgentState.PETRIFIED;
+        messages.clear();
+    }
+
+    // ------------------------------------------------------------------
+    // Getters / setters / display
+    // ------------------------------------------------------------------
+
+    public boolean isActive() {
+        return state != AgentState.PETRIFIED;
+    }
+
+    public SpellBook getMessages() {
+        return messages;
+    }
+
+    public Tile getTile() {
+        return tile;
+    }
+
+    public void setTile(Tile tile) {
+        this.tile = tile;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public int getEnergyPoints() {
+        return energyPoints;
+    }
+
+    public int getMaxEnergyPoints() {
+        return maxEnergyPoints;
+    }
+
+    public AgentState getState() {
+        return state;
+    }
+
+    public Direction getLastDirection() {
+        return lastDirection;
+    }
+
+    public String getLastTurnReason() {
+        return lastTurnReason;
+    }
+
+    public int getLastTurnTilesMoved() {
+        return lastTurnTilesMoved;
+    }
+
+    public String describe() {
+        return name + " [" + getHouse() + "] EP=" + energyPoints
+                + " spells=" + messages.size() + " state=" + state;
+    }
+
+    public static int getTotalCount() {
+        return totalCount;
+    }
+}

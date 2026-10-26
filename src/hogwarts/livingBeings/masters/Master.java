@@ -1,4 +1,8 @@
-package hogwarts;
+package hogwarts.livingBeings.masters;
+
+import hogwarts.livingBeings.LivingBeing;
+import hogwarts.livingBeings.House;
+import hogwarts.simulation.SpellBook;
 
 /**
  * Contract of a house Master: stationary, lives in its SafeZone, and its

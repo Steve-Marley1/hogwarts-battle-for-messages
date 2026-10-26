@@ -1,4 +1,11 @@
-package hogwarts;
+package hogwarts.livingBeings.houses;
+
+import hogwarts.livingBeings.House;
+import hogwarts.livingBeings.masters.Master;
+import hogwarts.livingBeings.masters.MasterSlytherin;
+import hogwarts.livingBeings.alliances.DarkAlliance;
+import hogwarts.simulation.enums.Direction;
+import hogwarts.environment.Map;
 
 /** Slytherin student. Moves like a bishop (diagonals only, 1-5 tiles). */
 public class Slytherin extends DarkAlliance {

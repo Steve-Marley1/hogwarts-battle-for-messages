@@ -1,4 +1,6 @@
-package hogwarts;
+package hogwarts.livingBeings.alliances;
+
+import hogwarts.livingBeings.LivingBeing;
 
 /** Alliance B (the "dark" side): Ravenclaw + Slytherin. */
 public abstract class DarkAlliance extends LivingBeing {
