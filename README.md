@@ -30,7 +30,7 @@ The main class is `Main`, not `hogwarts.Main`, because `Main.java` does not decl
 
 ## Example output
 
-The program prints the map and a movement report at each step, then the final result and the encounter history.
+The program first prints the number of instances of each class. At each step, it then prints a movement report, the map, the scores and the encounters. It ends with the final result and the full encounter history.
 
 ```text
 === STATE AFTER STEP 7 ===
@@ -101,14 +101,15 @@ RAVENCLAW .......... HUFFLEPUFF
 ### Energy
 
 - Students start with 100 energy points.
-- Each tile a student attempts to walk outside their own SafeZone costs 1 point.
-- Below 20 points, a student heads back to their SafeZone.
+- Each tile walked costs 1 point, unless it ends inside the student's own SafeZone.
+- A student stopped by an obstacle, a petrified student, a Master, the map edge or another house's SafeZone loses 1 point per tile they had left to walk. This does not apply inside their own SafeZone.
+- Below 20 points, a student heads back to their SafeZone and stops as soon as they reach it.
 - Inside their SafeZone, a student recovers 25 points per turn until full.
 - At 0 points, a student is petrified: they lose their messages and become a permanent obstacle.
 
 ### Encounters
 
-A student stops when their path is blocked by another active student. The outcome depends on who they meet:
+A student stops when their path is blocked by another active student, which costs no energy. The outcome depends on who they meet:
 
 | Students | Outcome |
 |---|---|
@@ -123,7 +124,7 @@ Duels work like rock-paper-scissors: Protego beats Stupefy, Stupefy beats Expell
 - A student's messages are copied to their Master when they enter their SafeZone, and the student keeps their own copies.
 - A Master's score is the number of distinct messages they hold.
 - The game ends as soon as a step finishes with a Master holding every message. If several Masters reach this during the same step, the game is a draw.
-- If `maxSteps` is reached first, no house wins and the highest score is reported.
+- If `maxSteps` is reached first, the house with the highest score wins, and equal highest scores are a draw.
 
 ## Project structure
 
@@ -143,7 +144,7 @@ src/hogwarts/
 
 ## Documentation
 
-The class, state and activity diagrams made to design the project are available in [`docs/diagrams.md`](docs/diagrams.md).
+The UML class, state and activity diagrams are available in [`docs/diagrams.md`](docs/diagrams.md).
 
 ## Contributors
 
