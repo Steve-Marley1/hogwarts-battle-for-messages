@@ -141,6 +141,10 @@ src/hogwarts/
 └── utils/                    RandomGenerator
 ```
 
+## Documentation
+
+The class, state and activity diagrams made to design the project are available in [`docs/diagrams.md`](docs/diagrams.md).
+
 ## Contributors
 
 - Delia Fragă
