@@ -135,14 +135,14 @@ public final class SimulationPrinter {
                     results.getHighestScoringHouses();
 
             System.out.println(
-                    "No house collected all messages before the simulation ended.");
+                    "Step limit reached: no Master collected all the messages.");
 
             if (highestScoringHouses.size() == 1) {
                 System.out.println(
-                        "Highest score: " + highestScoringHouses.get(0));
+                        "Winner (highest score): " + highestScoringHouses.get(0));
             } else {
                 System.out.println(
-                        "Highest score shared by: "
+                        "Draw (same highest score): "
                                 + String.join(", ", highestScoringHouses));
             }
         }
