@@ -3,10 +3,18 @@ package hogwarts.simulation;
 
 import hogwarts.environment.Map;
 import hogwarts.livingBeings.LivingBeing;
+import hogwarts.livingBeings.houses.Gryffindor;
+import hogwarts.livingBeings.houses.Hufflepuff;
+import hogwarts.livingBeings.houses.Ravenclaw;
+import hogwarts.livingBeings.houses.Slytherin;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public final class SimulationPrinter {
+
+    /** Every encounter so far, kept for the final history. */
+    private final List<String> encounterHistory = new ArrayList<>();
 
     /**
      * Displays the initial state before the simulation starts.
@@ -19,6 +27,7 @@ public final class SimulationPrinter {
         System.out.println("=== INITIAL STATE ===");
         System.out.println(map.render());
 
+        displayInstanceCounts();
         displayMobileBeings(mobileBeings);
         displayScores(results);
 
@@ -40,6 +49,39 @@ public final class SimulationPrinter {
 
         displayMobileBeings(mobileBeings);
         displayScores(results);
+        displayStepEncounters(step);
+    }
+
+    /**
+     * Displays the number of instances counted by the static attributes.
+     */
+    private void displayInstanceCounts() {
+        System.out.println("Instances (students and Masters):");
+        System.out.println("  Gryffindor: " + Gryffindor.getCount());
+        System.out.println("  Hufflepuff: " + Hufflepuff.getCount());
+        System.out.println("  Ravenclaw: " + Ravenclaw.getCount());
+        System.out.println("  Slytherin: " + Slytherin.getCount());
+        System.out.println("  Total: " + LivingBeing.getTotalCount());
+    }
+
+    /**
+     * Displays the encounters and transfers of this step and adds them to
+     * the history.
+     */
+    private void displayStepEncounters(int step) {
+        System.out.println("Encounters:");
+
+        List<String> events = Encounter.getLog();
+
+        if (events.isEmpty()) {
+            System.out.println("  None.");
+            return;
+        }
+
+        for (String event : events) {
+            System.out.println("  " + event);
+            encounterHistory.add("Step " + step + ": " + event);
+        }
     }
 
     private void displayMobileBeings(
@@ -66,21 +108,19 @@ public final class SimulationPrinter {
     private void displayEncounters() {
         System.out.println("\n=== ENCOUNTER HISTORY ===");
 
-        List<String> events = Encounter.getLog();
-
-        if (events.isEmpty()) {
+        if (encounterHistory.isEmpty()) {
             System.out.println("  No encounters occurred.");
             return;
         }
 
-        for (String event : events) {
+        for (String event : encounterHistory) {
             System.out.println("  " + event);
         }
     }
 
     public void displayMovementReportHeader(int step) {
         System.out.println(
-                "\n=== MOVEMENT REPORT — STEP " + step + " ===");
+                "\n=== MOVEMENT REPORT - STEP " + step + " ===");
     }
 
     public void displayMovementReport(

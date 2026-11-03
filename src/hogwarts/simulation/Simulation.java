@@ -80,6 +80,7 @@ public class Simulation {
              step++) {
 
             RandomGenerator.shuffle(mobileBeings);
+            Encounter.clearLog();
 
             printer.displayMovementReportHeader(step);
 

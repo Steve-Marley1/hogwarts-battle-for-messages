@@ -213,6 +213,13 @@ public abstract class LivingBeing {
 
             if (isInOwnSafeZone()) {
                 deliverToMaster();
+
+                // A tired individual stops here to rest instead of walking out.
+                if (state == AgentState.GOING_HOME) {
+                    lastTurnReason = "Reached the home SafeZone after moving "
+                            + lastTurnTilesMoved + " tile(s).";
+                    return;
+                }
             } else {
                 consumeEnergy(COST_PER_TILE);
             }
@@ -265,7 +272,7 @@ public abstract class LivingBeing {
      * The Master copies our spells; the student retains their own copies.
      */
     protected void deliverToMaster() {
-        getMaster().collectMessages(this);
+        Encounter.deliverToMaster(this, getMaster());
     }
 
     // ------------------------------------------------------------------
