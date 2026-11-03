@@ -100,7 +100,6 @@ public abstract class LivingBeing {
      */
     protected void takeTurn(Map map, Direction[] allowed, int maxSteps) {
         lastTurnTilesMoved = 0;
-        lastMoveBlocked = false;
         lastTurnReason = "No movement occurred.";
 
         if (!isActive()) {
@@ -163,13 +162,10 @@ public abstract class LivingBeing {
 
         for (int i = 0; i < steps; i++) {
             Tile next = map.getNextTile(tile, d);
-
-            // The attempted step costs energy outside the home SafeZone.
-            boolean outsideSafeZone = !isInOwnSafeZone();
+            int remainingSteps = steps - i;
 
             if (next == null) {
-                chargeAttemptedStep(outsideSafeZone);
-                stopWalking("Stopped because the map boundary was reached.");
+                stopWalking("Stopped because the map boundary was reached.", remainingSteps);
                 return;
             }
 
@@ -185,28 +181,24 @@ public abstract class LivingBeing {
                     reason = "Stopped because the next tile was blocked.";
                 }
 
-                chargeAttemptedStep(outsideSafeZone);
-                stopWalking(reason);
+                stopWalking(reason, remainingSteps);
                 return;
             }
 
             if (next.getOccupant() instanceof Master) {
-                chargeAttemptedStep(outsideSafeZone);
-                stopWalking("Stopped because a Master occupied the next tile.");
+                stopWalking("Stopped because a Master occupied the next tile.", remainingSteps);
                 return;
             }
 
             if (!map.canEnter(this, next)) {
-                chargeAttemptedStep(outsideSafeZone);
-                stopWalking("Stopped because the next tile is in an inaccessible SafeZone.");
+                stopWalking("Stopped because the next tile is in an inaccessible SafeZone.", remainingSteps);
                 return;
             }
 
-            // Encounters also count as an attempted step.
+            // An encounter stops the walk; no tile was covered, so it costs nothing.
             if (next.getOccupant() != null) {
                 LivingBeing other = next.getOccupant();
 
-                chargeAttemptedStep(outsideSafeZone);
                 lastMoveBlocked = true;
                 lastTurnReason = "Stopped to meet " + other.getName()
                         + " on the next tile.";
@@ -215,14 +207,21 @@ public abstract class LivingBeing {
                 return;
             }
 
-            // A successful step.
+            // A successful step: free when it ends in the home SafeZone.
             map.moveBeing(this, next);
             lastTurnTilesMoved++;
 
-            chargeAttemptedStep(outsideSafeZone);
-
             if (isInOwnSafeZone()) {
                 deliverToMaster();
+
+                // A tired individual stops here to rest instead of walking out.
+                if (state == AgentState.GOING_HOME) {
+                    lastTurnReason = "Reached the home SafeZone after moving "
+                            + lastTurnTilesMoved + " tile(s).";
+                    return;
+                }
+            } else {
+                consumeEnergy(COST_PER_TILE);
             }
 
             if (!isActive()) {
@@ -235,22 +234,19 @@ public abstract class LivingBeing {
                 + ", moving " + lastTurnTilesMoved + " tile(s).";
     }
 
-    private void chargeAttemptedStep(boolean outsideSafeZone) {
-        if (outsideSafeZone) {
-            consumeEnergy(COST_PER_TILE);
-        }
-    }
-
-
     /**
-     * Records a blocked movement and preserves the original energy rules:
-     * outside its own SafeZone, the individual loses energy for the
-     * remaining planned steps.
+     * Records a blocked movement and applies the energy rule of the assignment:
+     * outside its own SafeZone, the individual loses as many energy points as
+     * it had tiles left to walk.
      */
 
-    private void stopWalking(String reason) {
+    private void stopWalking(String reason, int remainingSteps) {
         lastMoveBlocked = true;
         lastTurnReason = reason;
+
+        if (!isInOwnSafeZone()) {
+            consumeEnergy(remainingSteps * COST_PER_TILE);
+        }
 
         if (!isActive()) {
             lastTurnReason += " The individual became petrified.";
@@ -276,7 +272,7 @@ public abstract class LivingBeing {
      * The Master copies our spells; the student retains their own copies.
      */
     protected void deliverToMaster() {
-        getMaster().collectMessages(this);
+        Encounter.deliverToMaster(this, getMaster());
     }
 
     // ------------------------------------------------------------------

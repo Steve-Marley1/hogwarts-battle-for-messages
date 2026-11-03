@@ -1,6 +1,6 @@
-# Design diagrams
+# UML diagrams
 
-These UML diagrams were made to plan the project before the implementation, so some names and details differ from the final code.
+The class diagram matches the final code. The state and activity diagrams come from the design phase, so some names and details differ from the implementation.
 
 - [Class diagram](#class-diagram)
 - [State diagram](#state-diagram)
@@ -8,39 +8,145 @@ These UML diagrams were made to plan the project before the implementation, so s
 
 ## Class diagram
 
-Classes of the simulation and the relationships between them.
+Classes of the simulation and the relationships between them, with all their attributes and methods. Visibility: `+` public, `#` protected, `-` private, `~` package-private. Static members end with `$` and abstract methods with `*`.
 
 ```mermaid
 classDiagram
-    %% Hogwarts Spell Hunt - UML class diagram (DESIGN version, for planning)
+    %% Hogwarts simulation - UML class diagram of the final code
+    class Main {
+        ~main() void
+    }
     class Simulation {
         -Map map
-        -List~LivingBeing~ agents
-        -Master[] masters
-        -ConsoleDisplay display
-        -String[] allMessages
-        -int currentStep
+        -List~LivingBeing~ mobileBeings
         -int maxSteps
-        +Simulation(int maxSteps)
-        +initialize() void
+        -SimulationResults results
+        -SimulationPrinter printer
+        -SimulationIntroduction introduction
+        +Simulation(int, int, int, int, List~String~)
         +run() void
-        -executeStep() void
-        -shuffleAgents() void
-        -checkEndCondition() boolean
-        +getWinner() House
+    }
+    class SimulationSetup {
+        <<utility>>
+        -SimulationSetup()
+        +initialize(Map, List~LivingBeing~, int, List~String~)$ int
+        -placeMasters(Map)$ void
+        -createStudents(Map, List~LivingBeing~, int)$ void
+        -createStudent(House, int)$ LivingBeing
+        -distributeMessages(List~LivingBeing~, Set~String~)$ void
+    }
+    class SimulationResults {
+        -int totalMessages
+        -List~MasterEntry~ masters
+        +SimulationResults(int)
+        +hasWinner() boolean
+        +getScoreLines() List~String~
+        +getHighestScoringHouses() List~String~
+        +getWinningHouses() List~String~
+    }
+    class MasterEntry {
+        <<record>>
+        -String houseName
+        -Master master
+        -MasterEntry(String, Master)
+        +houseName() String
+        +master() Master
+    }
+    class SimulationPrinter {
+        -List~String~ encounterHistory
+        +SimulationPrinter()
+        +displayInitialState(Map, List~LivingBeing~, SimulationResults) void
+        +displayStep(int, Map, List~LivingBeing~, SimulationResults) void
+        -displayInstanceCounts() void
+        -displayStepEncounters(int) void
+        -displayMobileBeings(List~LivingBeing~) void
+        -displayScores(SimulationResults) void
+        -displayEncounters() void
+        +displayMovementReportHeader(int) void
+        +displayMovementReport(int, LivingBeing, int, int, int, int, int, int) void
+        +displayResult(SimulationResults) void
+    }
+    class SimulationIntroduction {
+        +SimulationIntroduction()
+        +display() void
+    }
+    class Encounter {
+        <<utility>>
+        +int MAX_EXCHANGE$
+        +int MAX_STOLEN$
+        -int unionCount$
+        -int exchangeCount$
+        -int duelCount$
+        -List~String~ log$
+        -Encounter()
+        +meet(LivingBeing, LivingBeing)$ void
+        -shareEverything(LivingBeing, LivingBeing)$ void
+        -exchangeSome(LivingBeing, LivingBeing)$ void
+        -confront(LivingBeing, LivingBeing)$ void
+        -duel(LivingBeing, LivingBeing)$ LivingBeing
+        +deliverToMaster(LivingBeing, Master)$ void
+        -isInAnySafeZone(LivingBeing)$ boolean
+        -tag(LivingBeing)$ String
+        +getLog()$ List~String~
+        +clearLog()$ void
+        +getUnionCount()$ int
+        +getExchangeCount()$ int
+        +getDuelCount()$ int
+    }
+    class SpellBook {
+        -int INITIAL_CAPACITY$
+        -String[] spells
+        -int size
+        +SpellBook()
+        +add(String) boolean
+        +contains(String) boolean
+        +size() int
+        +isEmpty() boolean
+        +clear() void
+        +toArray() String[]
+        +copyAllFrom(SpellBook) int
+        +copyRandomFrom(SpellBook, int) String[]
+        +stealRandomFrom(SpellBook, int) String[]
+        -pickMissing(SpellBook, int) List~String~
+        -remove(String) boolean
+        +toString() String
     }
     class Map {
+        +int MIN_SIZE$
+        -int MAX_OBSTACLE_ATTEMPTS$
+        +String LEGEND$
         -int width
         -int height
         -Tile[][] tiles
         -SafeZone[] safeZones
-        +Map(int width, int height)
-        +placeObstacles(double chance) void
-        +getNeighbours(Tile tile) Tile[]
-        +getNextTile(Tile from, Direction d) Tile
-        +directionToSafeZone(LivingBeing being) Direction
-        +canEnter(LivingBeing being, Tile tile) boolean
-        +moveBeing(LivingBeing being, Tile to) void
+        +Map(int, int)
+        +Map(int, int, int, int)
+        -createSafeZones(int, int) void
+        -addSafeZone(SafeZone, Tile) void
+        +placeObstacles(double) void
+        +countObstacles() int
+        -clearObstacles() void
+        -canHoldObstacle(Tile) boolean
+        -allSafeZonesConnected() boolean
+        -touchesReachedField(SafeZone, boolean[][]) boolean
+        +getTile(int, int) Tile
+        +getNeighbours(Tile) Tile[]
+        +getNextTile(Tile, Direction) Tile
+        +directionToSafeZone(LivingBeing) Direction
+        +canEnter(LivingBeing, Tile) boolean
+        +moveBeing(LivingBeing, Tile) void
+        +placeInSafeZone(LivingBeing) Tile
+        +getFreeTiles(SafeZone) List~Tile~
+        +getWidth() int
+        +getHeight() int
+        +getSafeZone(House) SafeZone
+        +getSafeZones() SafeZone[]
+        +render() String
+        -symbolOf(Tile) String
+        +letterOf(House)$ char
+        -directionOf(int, int)$ Direction
+        -clamp(int, int, int)$ int
+        +toString() String
     }
     class Tile {
         -int x
@@ -48,10 +154,20 @@ classDiagram
         -boolean hasObstacle
         -LivingBeing occupant
         -SafeZone safeZone
+        +Tile(int, int)
         +getOccupant() LivingBeing
         +isFree() boolean
         +isBlocked() boolean
-        +isNextTo(Tile other) boolean
+        +isNextTo(Tile) boolean
+        +isInSafeZone() boolean
+        +getX() int
+        +getY() int
+        +hasObstacle() boolean
+        +getSafeZone() SafeZone
+        ~setOccupant(LivingBeing) void
+        ~setObstacle(boolean) void
+        ~setSafeZone(SafeZone) void
+        +toString() String
     }
     class SafeZone {
         -House owner
@@ -60,12 +176,26 @@ classDiagram
         -int width
         -int height
         -Tile masterTile
-        +contains(Tile tile) boolean
-        +isAccessibleTo(LivingBeing being) boolean
+        +SafeZone(House, int, int, int, int)
+        +contains(Tile) boolean
+        +isAccessibleTo(LivingBeing) boolean
+        +getArea() int
+        +getOwner() House
+        +getLeft() int
+        +getTop() int
+        +getWidth() int
+        +getHeight() int
+        +getMasterTile() Tile
+        ~setMasterTile(Tile) void
+        +toString() String
     }
     class LivingBeing {
         <<abstract>>
         -int totalCount$
+        +int MAX_ENERGY$
+        +int RECOVERY_PER_ACTION$
+        +int COST_PER_TILE$
+        +double TIRED_RATIO$
         #String name
         #Tile tile
         #SpellBook messages
@@ -74,30 +204,125 @@ classDiagram
         #Direction lastDirection
         #boolean lastMoveBlocked
         #AgentState state
-        +move(Map map)* void
-        +isAllyOf(LivingBeing other)* boolean
+        #String lastTurnReason
+        #int lastTurnTilesMoved
+        #LivingBeing(String)
+        +move(Map)* void
+        +isAllyOf(LivingBeing)* boolean
         +getHouse()* House
         #getMaster()* Master
-        #takeTurn(Map map, Direction[] directions, int maxSteps) void
-        #walk(Map map, Direction d, int steps) void
+        #takeTurn(Map, Direction[], int) void
+        #walk(Map, Direction, int) void
+        -stopWalking(String, int) void
+        #rest(Map) void
         #isInOwnSafeZone() boolean
-        #rest(Map map) void
+        #deliverToMaster() void
+        -randomAllowed(Direction[]) Direction
+        -closestAllowed(Direction, Direction[]) Direction
+        -candidates(Direction[]) List~Direction~
+        #consumeEnergy(int) void
+        #recoverEnergy(int) void
         #isTired() boolean
-        #consumeEnergy(int amount) void
-        #recoverEnergy(int amount) void
         #becomeObstacle() void
         +isActive() boolean
         +getMessages() SpellBook
+        +getTile() Tile
+        +setTile(Tile) void
+        +getName() String
+        +getEnergyPoints() int
+        +getMaxEnergyPoints() int
+        +getState() AgentState
+        +getLastDirection() Direction
+        +getLastTurnReason() String
+        +getLastTurnTilesMoved() int
         +describe() String
         +getTotalCount()$ int
     }
     class OrderOfThePhoenix {
         <<abstract>>
-        +isAllyOf(LivingBeing other) boolean
+        #OrderOfThePhoenix(String)
+        +isAllyOf(LivingBeing) boolean
     }
     class DarkAlliance {
         <<abstract>>
-        +isAllyOf(LivingBeing other) boolean
+        #DarkAlliance(String)
+        +isAllyOf(LivingBeing) boolean
+    }
+    class Gryffindor {
+        -int count$
+        -Direction[] ALLOWED$
+        -int MAX_STEPS$
+        +Gryffindor(String)
+        +move(Map) void
+        +getHouse() House
+        #getMaster() Master
+        +getCount()$ int
+    }
+    class Hufflepuff {
+        -int count$
+        -Direction[] ALLOWED$
+        -int MAX_STEPS$
+        +Hufflepuff(String)
+        +move(Map) void
+        +getHouse() House
+        #getMaster() Master
+        +getCount()$ int
+    }
+    class Ravenclaw {
+        -int count$
+        -Direction[] ALLOWED$
+        -int MAX_STEPS$
+        +Ravenclaw(String)
+        +move(Map) void
+        +getHouse() House
+        #getMaster() Master
+        +getCount()$ int
+    }
+    class Slytherin {
+        -int count$
+        -Direction[] ALLOWED$
+        -int MAX_STEPS$
+        +Slytherin(String)
+        +move(Map) void
+        +getHouse() House
+        #getMaster() Master
+        +getCount()$ int
+    }
+    class Master {
+        <<interface>>
+        +getHouse()* House
+        +getMessages()* SpellBook
+        +collectMessages(LivingBeing) void
+        +getScore() int
+        +hasAllMessages(int) boolean
+    }
+    class MasterGryffindor {
+        <<singleton>>
+        -MasterGryffindor instance$
+        -MasterGryffindor()
+        +getInstance()$ MasterGryffindor
+        +move(Map) void
+    }
+    class MasterHufflepuff {
+        <<singleton>>
+        -MasterHufflepuff instance$
+        -MasterHufflepuff()
+        +getInstance()$ MasterHufflepuff
+        +move(Map) void
+    }
+    class MasterRavenclaw {
+        <<singleton>>
+        -MasterRavenclaw instance$
+        -MasterRavenclaw()
+        +getInstance()$ MasterRavenclaw
+        +move(Map) void
+    }
+    class MasterSlytherin {
+        <<singleton>>
+        -MasterSlytherin instance$
+        -MasterSlytherin()
+        +getInstance()$ MasterSlytherin
+        +move(Map) void
     }
     class AgentState {
         <<enumeration>>
@@ -105,39 +330,6 @@ classDiagram
         EXPLORING
         GOING_HOME
         PETRIFIED
-    }
-    class Master {
-        <<interface>>
-        +getHouse()* House
-        +getMessages()* SpellBook
-        +collectMessages(LivingBeing student) void
-        +getScore() int
-        +hasAllMessages(int total) boolean
-    }
-    class SpellBook {
-        -String[] spells
-        +add(String spell) boolean
-        +contains(String spell) boolean
-        +size() int
-        +clear() void
-        +copyAllFrom(SpellBook other) int
-        +copyRandomFrom(SpellBook other, int n) String[]
-        +stealRandomFrom(SpellBook loser, int n) String[]
-    }
-    class Encounter {
-        <<utility>>
-        +meet(LivingBeing a, LivingBeing b)$ void
-        -shareEverything(LivingBeing a, LivingBeing b)$ void
-        -exchangeSome(LivingBeing a, LivingBeing b)$ void
-        -confront(LivingBeing a, LivingBeing b)$ void
-        -duel(LivingBeing a, LivingBeing b)$ LivingBeing
-    }
-    class DuelSpell {
-        <<enumeration>>
-        PROTEGO
-        STUPEFY
-        EXPELLIARMUS
-        +beats(DuelSpell other) boolean
     }
     class House {
         <<enumeration>>
@@ -156,77 +348,29 @@ classDiagram
         SW
         W
         NW
+        -int dx
+        -int dy
+        -Direction(int, int)
+        +getDx() int
+        +getDy() int
+    }
+    class DuelSpell {
+        <<enumeration>>
+        PROTEGO
+        STUPEFY
+        EXPELLIARMUS
+        +beats(DuelSpell) boolean
     }
     class RandomGenerator {
         <<utility>>
         -Random random$
-        +setSeed(long seed)$ void
-        +between(int min, int max)$ int
-        +between(double min, double max)$ double
-        +chance(double p)$ boolean
-        +pick(List~T~ options)$ T
-        +shuffle(List~T~ list)$ void
-    }
-    class ConsoleDisplay {
-        -int delayMs
-        +show(Simulation sim) void
-        -pause() void
-    }
-    class Gryffindor {
-        -int count$
-        +move(Map map) void
-        +getHouse() House
-        #getMaster() Master
-        +getCount()$ int
-    }
-    class Hufflepuff {
-        -int count$
-        +move(Map map) void
-        +getHouse() House
-        #getMaster() Master
-        +getCount()$ int
-    }
-    class Ravenclaw {
-        -int count$
-        +move(Map map) void
-        +getHouse() House
-        #getMaster() Master
-        +getCount()$ int
-    }
-    class Slytherin {
-        -int count$
-        +move(Map map) void
-        +getHouse() House
-        #getMaster() Master
-        +getCount()$ int
-    }
-    class MasterGryffindor {
-        <<singleton>>
-        -MasterGryffindor instance$
-        -MasterGryffindor()
-        +getInstance()$ MasterGryffindor
-        +move(Map map) void
-    }
-    class MasterHufflepuff {
-        <<singleton>>
-        -MasterHufflepuff instance$
-        -MasterHufflepuff()
-        +getInstance()$ MasterHufflepuff
-        +move(Map map) void
-    }
-    class MasterRavenclaw {
-        <<singleton>>
-        -MasterRavenclaw instance$
-        -MasterRavenclaw()
-        +getInstance()$ MasterRavenclaw
-        +move(Map map) void
-    }
-    class MasterSlytherin {
-        <<singleton>>
-        -MasterSlytherin instance$
-        -MasterSlytherin()
-        +getInstance()$ MasterSlytherin
-        +move(Map map) void
+        -RandomGenerator()
+        +setSeed(long)$ void
+        +between(int, int)$ int
+        +between(double, double)$ double
+        +chance(double)$ boolean
+        +pick(List~T~)$ T
+        +shuffle(List~T~)$ void
     }
     LivingBeing <|-- OrderOfThePhoenix
     LivingBeing <|-- DarkAlliance
@@ -242,34 +386,47 @@ classDiagram
     Master <|.. MasterHufflepuff
     Master <|.. MasterRavenclaw
     Master <|.. MasterSlytherin
-    Simulation "1" *-- "1" Map
+    Main ..> Simulation : creates and runs
+    Simulation "1" *-- "1" Map : map
+    Simulation "1" o-- "4..*" LivingBeing : mobileBeings
+    Simulation "1" *-- "1" SimulationResults : results
+    Simulation "1" *-- "1" SimulationPrinter : printer
+    Simulation "1" *-- "1" SimulationIntroduction : introduction
+    Simulation ..> SimulationSetup : initializes with
+    Simulation ..> Encounter : clears the log of
+    Simulation ..> RandomGenerator : shuffles with
+    SimulationSetup ..> Map : places beings on
+    SimulationSetup ..> LivingBeing : creates
+    SimulationSetup ..> RandomGenerator : shuffles with
+    SimulationResults "1" *-- "4" MasterEntry : masters
+    MasterEntry "1" --> "1" Master : master
+    SimulationPrinter ..> Encounter : reads the log of
+    SimulationPrinter ..> SimulationResults : displays
+    SimulationPrinter ..> Map : renders
+    SimulationPrinter ..> LivingBeing : describes and counts
     Map "1" *-- "*" Tile : tiles
     Map "1" *-- "4" SafeZone : safeZones
-    LivingBeing "1" *-- "1" SpellBook : messages
-    Simulation "1" *-- "4..*" LivingBeing : agents
-    Simulation "1" o-- "4" Master : masters
-    Simulation --> "1" ConsoleDisplay : display
-    LivingBeing "0..1" -- "1" Tile : stands on
+    Map ..> RandomGenerator : places obstacles with
     Tile "*" --> "0..1" SafeZone : part of
-    Master "1" -- "1" SafeZone : stays in
-    SafeZone "1" --> "1" House : owner
+    Tile "1" --> "0..1" LivingBeing : occupant
+    LivingBeing "0..1" --> "1" Tile : tile
+    LivingBeing "1" *-- "1" SpellBook : messages
     LivingBeing --> "1" AgentState : state
     LivingBeing --> "0..1" Direction : lastDirection
     LivingBeing ..> Master : hands messages to
     LivingBeing ..> Encounter : meets
-    Encounter ..> DuelSpell : enemies duel with
-    Simulation ..> RandomGenerator : shuffles with
-    Map ..> RandomGenerator : places obstacles with
     LivingBeing ..> RandomGenerator : picks moves with
+    SafeZone "1" --> "1" House : owner
+    SafeZone "1" --> "1" Tile : masterTile
+    Master "1" --> "1" SpellBook : messages
+    Encounter ..> DuelSpell : enemies duel with
     Encounter ..> RandomGenerator : picks duel spells with
-    ConsoleDisplay ..> Simulation : shows
-    Gryffindor ..> Direction : rook, straight lines, 1-5 squares
-    Hufflepuff ..> Direction : king, any direction, 1-3 squares
-    Ravenclaw ..> Direction : queen, any direction, 1-4 squares
-    Slytherin ..> Direction : bishop, diagonals only, 1-5 squares
+    SpellBook ..> RandomGenerator : picks spells with
+    Gryffindor ..> Direction : rook, straight lines, 1-5 tiles
+    Hufflepuff ..> Direction : king, any direction, 1-3 tiles
+    Ravenclaw ..> Direction : queen, any direction, 1-4 tiles
+    Slytherin ..> Direction : bishop, diagonals only, 1-5 tiles
 ```
-
-[View as an image](images/class-diagram.png)
 
 ## State diagram
 

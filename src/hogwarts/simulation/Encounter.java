@@ -124,8 +124,8 @@ public final class Encounter {
         return spellA.beats(spellB) ? a : b;
     }
 
-    /** A student meets its own Master (only possible inside its SafeZone). */
-    private static void deliverToMaster(LivingBeing student, Master master) {
+    /** A student hands its spells to its own Master; new spells are logged. */
+    public static void deliverToMaster(LivingBeing student, Master master) {
         if (student.getHouse() != master.getHouse()) {
             return; // cannot happen: strangers cannot enter a SafeZone
         }
