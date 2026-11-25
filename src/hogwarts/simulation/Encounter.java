@@ -3,6 +3,7 @@ package hogwarts.simulation;
 import hogwarts.environment.Map;
 import hogwarts.livingBeings.LivingBeing;
 import hogwarts.livingBeings.masters.Master;
+import hogwarts.simulation.EncounterEvent.Type;
 import hogwarts.simulation.enums.DuelSpell;
 import hogwarts.utils.RandomGenerator;
 
@@ -40,6 +41,13 @@ public final class Encounter {
     /** Text of the encounters since the last clearLog(). */
     private static final List<String> log = new ArrayList<>();
 
+    /** Structured events since the last clearLog() (for the GUI). */
+    private static final List<EncounterEvent> events = new ArrayList<>();
+
+    /** Spells of the last duel, remembered for the event of confront(). */
+    private static DuelSpell lastSpellA;
+    private static DuelSpell lastSpellB;
+
     private Encounter() {
     }
 
@@ -74,6 +82,7 @@ public final class Encounter {
         int toA = a.getMessages().copyAllFrom(b.getMessages());
         int toB = b.getMessages().copyAllFrom(a.getMessages());
         unionCount++;
+        events.add(event(Type.UNION, a, b, null, null, null));
         log.add(tag(a) + " <=> " + tag(b) + " union: +" + toA + " / +" + toB);
     }
 
@@ -84,6 +93,7 @@ public final class Encounter {
         String[] toB = b.getMessages().copyRandomFrom(a.getMessages(),
                 RandomGenerator.between(1, MAX_EXCHANGE));
         exchangeCount++;
+        events.add(event(Type.EXCHANGE, a, b, null, null, null));
         log.add(tag(a) + " <-> " + tag(b) + " exchange: " + a.getName() + " gets " + Arrays.toString(toA)
                 + ", " + b.getName() + " gets " + Arrays.toString(toB));
     }
@@ -97,6 +107,7 @@ public final class Encounter {
     private static void confront(LivingBeing a, LivingBeing b) {
         if (isInAnySafeZone(a) || isInAnySafeZone(b)) {
             log.add(tag(a) + " x " + tag(b) + " no duel: one of them is in a SafeZone");
+            events.add(event(Type.NO_DUEL_SAFEZONE, a, b, null, null, null));
             return;
         }
         LivingBeing winner = duel(a, b);
@@ -104,6 +115,7 @@ public final class Encounter {
         String[] taken = winner.getMessages().stealRandomFrom(loser.getMessages(),
                 RandomGenerator.between(1, MAX_STOLEN));
         duelCount++;
+        events.add(event(Type.DUEL, a, b, winner, lastSpellA, lastSpellB));
         log.add("   " + winner.getName() + " wins and takes " + Arrays.toString(taken)
                 + " from " + loser.getName());
     }
@@ -121,6 +133,8 @@ public final class Encounter {
             spellB = RandomGenerator.pick(spells);
         } while (spellA == spellB);
         log.add(tag(a) + " vs " + tag(b) + " duel: " + spellA + " vs " + spellB);
+        lastSpellA = spellA;
+        lastSpellB = spellB;
         return spellA.beats(spellB) ? a : b;
     }
 
@@ -134,13 +148,28 @@ public final class Encounter {
         int gained = master.getScore() - before;
         if (gained > 0) {
             log.add(tag(student) + " -> Master " + Map.letterOf(master.getHouse())
-                    + " delivers +" + gained + " (score " + master.getScore() + ")");
+                    + " delivers +" + gained + " at " + student.getTile()
+                    + " in the SafeZone (score " + master.getScore() + ")");
+            events.add(event(Type.DELIVERY, student,
+                    master instanceof LivingBeing being ? being : null, null, null, null));
         }
     }
 
     // ------------------------------------------------------------------
     // Log and statistics
     // ------------------------------------------------------------------
+
+    /**
+     * Builds an event for the walker a, remembering the tile where it stands
+     * and the index of that tile in its path for this turn.
+     */
+    private static EncounterEvent event(Type type, LivingBeing a, LivingBeing b,
+                                        LivingBeing winner, DuelSpell spellA,
+                                        DuelSpell spellB) {
+        int index = Math.max(0, a.getLastPath().size() - 1);
+        return new EncounterEvent(type, a, b, winner, spellA, spellB,
+                a.getTile(), index);
+    }
 
     /** True if the being stands on a tile that belongs to a SafeZone (any house). */
     private static boolean isInAnySafeZone(LivingBeing being) {
@@ -157,9 +186,26 @@ public final class Encounter {
         return Collections.unmodifiableList(new ArrayList<>(log));
     }
 
+    /** The structured events since the last clearLog() (read-only). */
+    public static List<EncounterEvent> getEvents() {
+        return Collections.unmodifiableList(new ArrayList<>(events));
+    }
+
     /** To call at the start of each time step. */
     public static void clearLog() {
         log.clear();
+        events.clear();
+    }
+
+    /**
+     * Starts from a clean state for a new game in the same JVM: empties the
+     * log and the events and sets the statistics back to zero.
+     */
+    public static void resetStatistics() {
+        clearLog();
+        unionCount = 0;
+        exchangeCount = 0;
+        duelCount = 0;
     }
 
     public static int getUnionCount() { return unionCount; }

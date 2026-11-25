@@ -1,0 +1,428 @@
+{
+  "slug": "oga-tiny-characters-32",
+  "name": "Tiny Characters Set (32 characters)",
+  "author": "SdiviHall",
+  "license": "CC0",
+  "sourceUrl": "https://opengameart.org/content/tiny-characters-set",
+  "attribution": "Tiny Characters Set by SdiviHall, CC0 (credit optional)",
+  "frameSize": "16x17",
+  "notes": "Very small 16x17 chibi people with colourful hair and clothes; 32 characters in total (12 male, 12 female in separate files). Walk is 3 poses per direction, shown as a 4-frame loop. No wizard look, no attack or hurt, no rock; readable only when scaled up.",
+  "characters": [
+    {
+      "label": "Gryffindor student",
+      "house": "gryffindor",
+      "role": "student",
+      "originalName": "M_03",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/gryffindor-student-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/gryffindor-student-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/gryffindor-student-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/gryffindor-student-walk-up.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Gryffindor master",
+      "house": "gryffindor",
+      "role": "master",
+      "originalName": "F_03",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/gryffindor-master-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/gryffindor-master-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/gryffindor-master-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/gryffindor-master-walk-up.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Hufflepuff student",
+      "house": "hufflepuff",
+      "role": "student",
+      "originalName": "M_07",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/hufflepuff-student-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/hufflepuff-student-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/hufflepuff-student-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/hufflepuff-student-walk-up.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Hufflepuff master",
+      "house": "hufflepuff",
+      "role": "master",
+      "originalName": "F_12",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/hufflepuff-master-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/hufflepuff-master-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/hufflepuff-master-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/hufflepuff-master-walk-up.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Ravenclaw student",
+      "house": "ravenclaw",
+      "role": "student",
+      "originalName": "F_11",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/ravenclaw-student-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/ravenclaw-student-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/ravenclaw-student-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/ravenclaw-student-walk-up.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Ravenclaw master",
+      "house": "ravenclaw",
+      "role": "master",
+      "originalName": "M_10",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/ravenclaw-master-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/ravenclaw-master-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/ravenclaw-master-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/ravenclaw-master-walk-up.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Slytherin student",
+      "house": "slytherin",
+      "role": "student",
+      "originalName": "M_12",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/slytherin-student-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/slytherin-student-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/slytherin-student-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/slytherin-student-walk-up.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Slytherin master",
+      "house": "slytherin",
+      "role": "master",
+      "originalName": "F_09",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/slytherin-master-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/slytherin-master-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/slytherin-master-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/slytherin-master-walk-up.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "M_01",
+      "house": "none",
+      "role": "extra",
+      "originalName": "M_01",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/extra-m-01-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/extra-m-01-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/extra-m-01-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/extra-m-01-walk-up.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "F_06",
+      "house": "none",
+      "role": "extra",
+      "originalName": "F_06",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/extra-f-06-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/extra-f-06-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/extra-f-06-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/extra-f-06-walk-up.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Petrified student",
+      "house": "none",
+      "role": "petrified",
+      "originalName": "stone-tinted copy of Petrified student",
+      "animations": [
+        {
+          "name": "still",
+          "file": "strips/petrified-student-still.png",
+          "frameWidth": 16,
+          "frameHeight": 17,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    }
+  ]
+}

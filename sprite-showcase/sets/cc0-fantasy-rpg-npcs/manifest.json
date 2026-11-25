@@ -1,0 +1,412 @@
+{
+  "slug": "cc0-fantasy-rpg-npcs",
+  "name": "16x16 Fantasy RPG Characters (free NPC pack)",
+  "author": "Superdark (supplement to 0x72 DungeonTileset II)",
+  "license": "Free use, no formal licence (author: free for personal and commercial use, modification allowed, credit not required)",
+  "sourceUrl": "https://superdark.itch.io/16x16-free-npc-pack",
+  "attribution": "Not required; credit appreciated: Superdark, 16x16 Fantasy RPG Characters, https://superdark.itch.io/16x16-free-npc-pack",
+  "frameSize": "32x32",
+  "notes": "Side-view 32x32 cells with 4-frame walk and idle, 25 humans (kings, knights, mage, merchants, nuns). Only a right-facing walk exists (walk-left is a mirror). The page gives no formal licence, only \"use however you like, free and commercial, modify allowed\", so the group should be comfortable with that wording; the Ravenclaw Master (Magic Shopkeeper), Hufflepuff Master (Mountain King) and Slytherin Master (Queen) are recoloured by hue shift. Raw files come from the public GitHub copy migosoft/TinyAdventurers (client/assets-src/fantasy-npcs). No rock sprite in this pack.",
+  "characters": [
+    {
+      "label": "Gryffindor student",
+      "house": "gryffindor",
+      "role": "student",
+      "originalName": "Alchemist",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/gryffindor-student-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/gryffindor-student-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/gryffindor-student-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Gryffindor Master",
+      "house": "gryffindor",
+      "role": "master",
+      "originalName": "King",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/gryffindor-master-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/gryffindor-master-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/gryffindor-master-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Hufflepuff student",
+      "house": "hufflepuff",
+      "role": "student",
+      "originalName": "Merchant",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/hufflepuff-student-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/hufflepuff-student-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/hufflepuff-student-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Hufflepuff Master",
+      "house": "hufflepuff",
+      "role": "master",
+      "originalName": "Mountain King",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/hufflepuff-master-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/hufflepuff-master-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/hufflepuff-master-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Ravenclaw student",
+      "house": "ravenclaw",
+      "role": "student",
+      "originalName": "Knight - Standard",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/ravenclaw-student-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/ravenclaw-student-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/ravenclaw-student-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Ravenclaw Master",
+      "house": "ravenclaw",
+      "role": "master",
+      "originalName": "Magic Shopkeeper",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/ravenclaw-master-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/ravenclaw-master-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/ravenclaw-master-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Slytherin student",
+      "house": "slytherin",
+      "role": "student",
+      "originalName": "Archer",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/slytherin-student-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/slytherin-student-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/slytherin-student-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Slytherin Master",
+      "house": "slytherin",
+      "role": "master",
+      "originalName": "Queen",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/slytherin-master-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/slytherin-master-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/slytherin-master-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Mage (extra)",
+      "house": "none",
+      "role": "extra",
+      "originalName": "Mage",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/mage-(extra)-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/mage-(extra)-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/mage-(extra)-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Bishop (extra)",
+      "house": "none",
+      "role": "extra",
+      "originalName": "Bishop",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/bishop-(extra)-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/bishop-(extra)-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/bishop-(extra)-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Princess (extra)",
+      "house": "none",
+      "role": "extra",
+      "originalName": "Princess",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/princess-(extra)-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/princess-(extra)-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/princess-(extra)-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Knight - Heavy (extra)",
+      "house": "none",
+      "role": "extra",
+      "originalName": "Knight - Heavy",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/knight---heavy-(extra)-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/knight---heavy-(extra)-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/knight---heavy-(extra)-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Petrified student",
+      "house": "none",
+      "role": "petrified",
+      "originalName": "Mage (idle frame, greyscale)",
+      "animations": [
+        {
+          "name": "static",
+          "file": "strips/petrified-student-static.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    }
+  ]
+}

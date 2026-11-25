@@ -11,6 +11,7 @@ import hogwarts.utils.RandomGenerator;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -52,6 +53,9 @@ public abstract class LivingBeing {
     // Movement report for the most recent turn
     protected String lastTurnReason;
     protected int lastTurnTilesMoved;
+
+    /** Tiles walked during the most recent turn, start tile first. */
+    private final List<Tile> lastPath = new ArrayList<>();
 
     // ------------------------------------------------------------------
     // Constructor
@@ -101,6 +105,7 @@ public abstract class LivingBeing {
     protected void takeTurn(Map map, Direction[] allowed, int maxSteps) {
         lastTurnTilesMoved = 0;
         lastTurnReason = "No movement occurred.";
+        startPath();
 
         if (!isActive()) {
             lastTurnReason = "Cannot act because this individual is petrified.";
@@ -210,6 +215,7 @@ public abstract class LivingBeing {
             // A successful step: free when it ends in the home SafeZone.
             map.moveBeing(this, next);
             lastTurnTilesMoved++;
+            lastPath.add(tile);
 
             if (isInOwnSafeZone()) {
                 deliverToMaster();
@@ -232,6 +238,16 @@ public abstract class LivingBeing {
 
         lastTurnReason = "Completed the planned walk toward " + d
                 + ", moving " + lastTurnTilesMoved + " tile(s).";
+    }
+
+    /**
+     * Starts a new path record: only the current tile (the start tile).
+     */
+    private void startPath() {
+        lastPath.clear();
+        if (tile != null) {
+            lastPath.add(tile);
+        }
     }
 
     /**
@@ -397,6 +413,14 @@ public abstract class LivingBeing {
         return lastTurnTilesMoved;
     }
 
+    /**
+     * The tiles walked during the most recent turn, start tile first.
+     * Used by the GUI to animate the turn. Returns a read-only copy.
+     */
+    public List<Tile> getLastPath() {
+        return Collections.unmodifiableList(new ArrayList<>(lastPath));
+    }
+
     public String describe() {
         return name + " [" + getHouse() + "] EP=" + energyPoints
                 + " spells=" + messages.size() + " state=" + state;
@@ -404,5 +428,15 @@ public abstract class LivingBeing {
 
     public static int getTotalCount() {
         return totalCount;
+    }
+
+    /**
+     * Resets the instance counter for a new game in the same JVM.
+     *
+     * @param survivors the number of instances that are still alive
+     *                  (the four Masters, which are singletons)
+     */
+    public static void resetTotalCount(int survivors) {
+        totalCount = survivors;
     }
 }

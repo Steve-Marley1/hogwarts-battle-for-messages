@@ -4,29 +4,64 @@ A turn-based console simulation written in Java for the *Concept Objet* practica
 
 ## Requirements
 
-- JDK 25 or later: `Main.java` uses a compact source file (`void main()` without a class)
+- JDK 25 or later: `Main.java` uses a compact source file (`void main(String[] args)` without a class)
 
 There are no external dependencies or build tools.
 
 ## Getting started
 
-Run these commands from the project root. Compiled classes go to `out/`, which is ignored by Git.
+The program opens a window by default. Run everything from the project root, so that the `assets/` folder is found. If the art cannot be found, the program still runs and draws coloured circles instead.
 
-**PowerShell (Windows)**
+**Quick start**
+
+```bash
+./run.sh              # Linux, macOS, Git Bash: compile and open the window
+./run.sh --console    # text version
+```
+
+```powershell
+run.bat               # Windows: compile and open the window
+run.bat --console     # text version
+```
+
+Both scripts compile into `out/`, check that a JDK 25 or later is installed, and pass their arguments to the program.
+
+**Manual commands**
+
+Compiled classes go to `out/`, which is ignored by Git.
+
+PowerShell (Windows)
 
 ```powershell
 javac -d out (Get-ChildItem -Recurse -Filter *.java src).FullName
 java -cp out Main
+java -cp out Main --console
 ```
 
-**Bash (Linux, macOS, Git Bash)**
+Bash (Linux, macOS, Git Bash)
 
 ```bash
 javac -d out $(find src -name "*.java")
 java -cp out Main
+java -cp out Main --console
 ```
 
 The main class is `Main`, not `hogwarts.Main`, because `Main.java` does not declare a package. Running `java src/hogwarts/Main.java` directly does not work: compile all the files first, as shown above.
+
+## The window
+
+The map with the pixel-art characters is on the left and the console log is on the right. The log shows exactly the text of the console version, and the divider can be moved.
+
+- **Map**: the grass is the open field, a coloured zone with a thick border is a SafeZone, and a rock is an obstacle. `M` marks a Master, `I` a student (in the colour of its house) and `X` a petrified student, which is drawn in grey. Under each student, a bar shows its energy (green above 50%, orange from 20% to 50%, red below 20%), and an envelope shows how many messages it carries. Hover over a character to see its details.
+- **New game**: builds a new simulation with the settings next to it and clears the log.
+- **Step**: runs one time step and animates it: each student walks its path in the order in which it acted. Duels show the two spells and the loser falls, friendly exchanges send envelopes, and a student that runs out of energy falls and turns grey.
+- **Play / Pause**: runs the steps one after the other.
+- **Speed**: from 0.25x to 4x.
+- **Settings** (used by the next new game): students per house (1 to 8, default 3), maximum number of steps (1 to 1000, default 100), and an optional seed. A blank seed gives a random game, and the same seed gives the same game.
+- **Status line**: step counter, the score of each house in its colour, and the result when the game ends.
+- **Log**: the Clear button empties it, and the check box hides the ASCII map lines.
+
+The window starts with the settings above (3 students per house, 100 steps). The console mode keeps the original settings: a 10x10 map, 1 student per house and 7 steps.
 
 ## Example output
 
@@ -59,7 +94,7 @@ The program first prints the number of instances of each class. At each step, it
 
 ## Configuration
 
-The simulation is configured in [`src/hogwarts/Main.java`](src/hogwarts/Main.java):
+The console mode is configured in [`src/hogwarts/Main.java`](src/hogwarts/Main.java), and the window builds its simulations from its settings fields. Both use the same constructor and the same message list (`Simulation.DEFAULT_MESSAGES`):
 
 ```java
 new Simulation(width, height, studentsPerHouse, maxSteps, initialMessages);
@@ -129,18 +164,26 @@ Duels work like rock-paper-scissors: Protego beats Stupefy, Stupefy beats Expell
 ## Project structure
 
 ```text
+run.sh, run.bat               Compile and run (Linux and macOS, Windows)
+assets/                       Sprites, tiles and CREDITS.md
 src/hogwarts/
-├── Main.java                 Entry point and configuration
+├── Main.java                 Entry point: window by default, --console for text
 ├── environment/              Map, SafeZone, Tile
 ├── livingBeings/             LivingBeing base class, House, AgentState
 │   ├── alliances/            OrderOfThePhoenix, DarkAlliance
 │   ├── houses/               Student classes, one per house
 │   └── masters/              Master interface and its four singletons
 ├── simulation/               Simulation loop, setup, results, display,
-│   │                         Encounter, SpellBook
+│   │                         Encounter, EncounterEvent, SpellBook
 │   └── enums/                Direction, DuelSpell
+├── gui/                      Swing window: GameWindow, MapPanel, LogPanel,
+│                             ControlPanel, StatusPanel, animation classes
 └── utils/                    RandomGenerator
 ```
+
+## Art credits
+
+The sprites and terrain tiles come from the Liberated Pixel Cup and OpenGameArt. Authors and licenses are listed in [`assets/CREDITS.md`](assets/CREDITS.md).
 
 ## Documentation
 

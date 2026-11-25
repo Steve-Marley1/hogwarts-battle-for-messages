@@ -1,0 +1,692 @@
+{
+  "slug": "cc0-dungeon-tileset-ii",
+  "name": "16x16 DungeonTileset II",
+  "author": "0x72 (Robert)",
+  "license": "CC0 1.0 Universal",
+  "sourceUrl": "https://0x72.itch.io/dungeontileset-ii",
+  "attribution": "Not required (CC0). Appreciated: 16x16 DungeonTileset II by 0x72, https://0x72.itch.io/dungeontileset-ii",
+  "frameSize": "16x28",
+  "notes": "Front-facing 16x28 wizards, knights, elves, dwarves and monsters with 4-frame idle and run plus one hit frame; no separate up/down/left/right walks, so walk-down and walk-right use the same run frames and walk-left is a mirror. The house characters are the pack wizards (blue robe) recoloured by hue shift to red, yellow and green; the student is the younger wizard and the Master is the bearded one. Petrified is the student hit frame in grey. Raw files come from the public GitHub copy migosoft/TinyAdventurers (client/assets-src/0x72, which ships the CC0 note).",
+  "characters": [
+    {
+      "label": "Gryffindor student",
+      "house": "gryffindor",
+      "role": "student",
+      "originalName": "wizzard_f",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/gryffindor-student-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/gryffindor-student-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/gryffindor-student-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle",
+          "file": "strips/gryffindor-student-idle.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "hit",
+          "file": "strips/gryffindor-student-hit.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Gryffindor Master",
+      "house": "gryffindor",
+      "role": "master",
+      "originalName": "wizzard_m",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/gryffindor-master-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/gryffindor-master-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/gryffindor-master-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle",
+          "file": "strips/gryffindor-master-idle.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "hit",
+          "file": "strips/gryffindor-master-hit.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Hufflepuff student",
+      "house": "hufflepuff",
+      "role": "student",
+      "originalName": "wizzard_f",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/hufflepuff-student-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/hufflepuff-student-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/hufflepuff-student-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle",
+          "file": "strips/hufflepuff-student-idle.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "hit",
+          "file": "strips/hufflepuff-student-hit.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Hufflepuff Master",
+      "house": "hufflepuff",
+      "role": "master",
+      "originalName": "wizzard_m",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/hufflepuff-master-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/hufflepuff-master-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/hufflepuff-master-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle",
+          "file": "strips/hufflepuff-master-idle.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "hit",
+          "file": "strips/hufflepuff-master-hit.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Ravenclaw student",
+      "house": "ravenclaw",
+      "role": "student",
+      "originalName": "wizzard_f",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/ravenclaw-student-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/ravenclaw-student-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/ravenclaw-student-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle",
+          "file": "strips/ravenclaw-student-idle.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "hit",
+          "file": "strips/ravenclaw-student-hit.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Ravenclaw Master",
+      "house": "ravenclaw",
+      "role": "master",
+      "originalName": "wizzard_m",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/ravenclaw-master-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/ravenclaw-master-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/ravenclaw-master-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle",
+          "file": "strips/ravenclaw-master-idle.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "hit",
+          "file": "strips/ravenclaw-master-hit.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Slytherin student",
+      "house": "slytherin",
+      "role": "student",
+      "originalName": "wizzard_f",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/slytherin-student-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/slytherin-student-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/slytherin-student-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle",
+          "file": "strips/slytherin-student-idle.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "hit",
+          "file": "strips/slytherin-student-hit.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Slytherin Master",
+      "house": "slytherin",
+      "role": "master",
+      "originalName": "wizzard_m",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/slytherin-master-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/slytherin-master-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/slytherin-master-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle",
+          "file": "strips/slytherin-master-idle.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "hit",
+          "file": "strips/slytherin-master-hit.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Petrified student",
+      "house": "none",
+      "role": "petrified",
+      "originalName": "wizzard_f (hit frame, greyscale)",
+      "animations": [
+        {
+          "name": "static",
+          "file": "strips/petrified-student-static.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Knight (extra)",
+      "house": "none",
+      "role": "extra",
+      "originalName": "knight_m",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/knight-(extra)-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/knight-(extra)-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/knight-(extra)-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle",
+          "file": "strips/knight-(extra)-idle.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "hit",
+          "file": "strips/knight-(extra)-hit.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Dwarf (extra)",
+      "house": "none",
+      "role": "extra",
+      "originalName": "dwarf_m",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/dwarf-(extra)-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/dwarf-(extra)-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/dwarf-(extra)-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle",
+          "file": "strips/dwarf-(extra)-idle.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "hit",
+          "file": "strips/dwarf-(extra)-hit.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Elf (extra)",
+      "house": "none",
+      "role": "extra",
+      "originalName": "elf_m",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/elf-(extra)-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/elf-(extra)-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/elf-(extra)-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle",
+          "file": "strips/elf-(extra)-idle.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        {
+          "name": "hit",
+          "file": "strips/elf-(extra)-hit.png",
+          "frameWidth": 16,
+          "frameHeight": 28,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Doc (extra)",
+      "house": "none",
+      "role": "extra",
+      "originalName": "doc",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/doc-(extra)-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 23,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/doc-(extra)-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 23,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/doc-(extra)-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 23,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle",
+          "file": "strips/doc-(extra)-idle.png",
+          "frameWidth": 16,
+          "frameHeight": 23,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Pumpkin dude (extra)",
+      "house": "none",
+      "role": "extra",
+      "originalName": "pumpkin_dude",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/pumpkin-dude-(extra)-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 23,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/pumpkin-dude-(extra)-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 23,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/pumpkin-dude-(extra)-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 23,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle",
+          "file": "strips/pumpkin-dude-(extra)-idle.png",
+          "frameWidth": 16,
+          "frameHeight": 23,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Angel (extra)",
+      "house": "none",
+      "role": "extra",
+      "originalName": "angel",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/angel-(extra)-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/angel-(extra)-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/angel-(extra)-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle",
+          "file": "strips/angel-(extra)-idle.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Crate",
+      "house": "none",
+      "role": "obstacle",
+      "originalName": "crate",
+      "animations": [
+        {
+          "name": "static",
+          "file": "strips/crate-static.png",
+          "frameWidth": 16,
+          "frameHeight": 24,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    }
+  ]
+}

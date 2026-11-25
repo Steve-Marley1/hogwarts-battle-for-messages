@@ -39,4 +39,14 @@ public class Ravenclaw extends DarkAlliance {
     public static int getCount() {
         return count;
     }
+
+    /**
+     * Resets the instance counter for a new game in the same JVM.
+     *
+     * @param survivors the number of instances that are still alive
+     *                  (the Master, which is a singleton)
+     */
+    public static void resetCount(int survivors) {
+        count = survivors;
+    }
 }

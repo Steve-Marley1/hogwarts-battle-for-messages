@@ -1,0 +1,412 @@
+{
+  "slug": "cc0-enchanted-forest-characters",
+  "name": "16x16 Enchanted Forest Characters",
+  "author": "Superdark (add-on to 0x72 DungeonTileset II)",
+  "license": "CC0 1.0 Universal",
+  "sourceUrl": "https://superdark.itch.io/enchanted-forest-characters",
+  "attribution": "Not required (CC0, confirmed by the author on the itch page). Appreciated: Superdark, 16x16 Enchanted Forest Characters, https://superdark.itch.io/enchanted-forest-characters; based on 0x72 DungeonTileset II",
+  "frameSize": "32x32",
+  "notes": "Side-view 32x32 cells (the figures are about 16 px) with 4-frame walk and idle, about 27 forest folk and monsters. Only a right-facing walk exists (walk-left is a mirror); houses are mapped by native colour and no recolouring was done, so the Slytherin Master is a tree (Ent). Wizard, Cleric and Elven King sheets share idle and walk frames. Raw files come from the public GitHub copy migosoft/TinyAdventurers (client/assets-src/enchanted-forest, which records the CC0 confirmation). No rock sprite in this pack.",
+  "characters": [
+    {
+      "label": "Gryffindor student",
+      "house": "gryffindor",
+      "role": "student",
+      "originalName": "Elf Princess",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/gryffindor-student-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/gryffindor-student-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/gryffindor-student-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Gryffindor Master",
+      "house": "gryffindor",
+      "role": "master",
+      "originalName": "Elven King",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/gryffindor-master-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/gryffindor-master-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/gryffindor-master-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Hufflepuff student",
+      "house": "hufflepuff",
+      "role": "student",
+      "originalName": "Elf - Female",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/hufflepuff-student-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/hufflepuff-student-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/hufflepuff-student-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Hufflepuff Master",
+      "house": "hufflepuff",
+      "role": "master",
+      "originalName": "Forest Guardian",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/hufflepuff-master-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/hufflepuff-master-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/hufflepuff-master-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Ravenclaw student",
+      "house": "ravenclaw",
+      "role": "student",
+      "originalName": "Elven Knight",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/ravenclaw-student-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/ravenclaw-student-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/ravenclaw-student-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Ravenclaw Master",
+      "house": "ravenclaw",
+      "role": "master",
+      "originalName": "Wizard",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/ravenclaw-master-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/ravenclaw-master-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/ravenclaw-master-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Slytherin student",
+      "house": "slytherin",
+      "role": "student",
+      "originalName": "Ranger",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/slytherin-student-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/slytherin-student-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/slytherin-student-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Slytherin Master",
+      "house": "slytherin",
+      "role": "master",
+      "originalName": "Ent",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/slytherin-master-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/slytherin-master-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/slytherin-master-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Bandit (extra)",
+      "house": "none",
+      "role": "extra",
+      "originalName": "Bandit",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/bandit-(extra)-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/bandit-(extra)-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/bandit-(extra)-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Cleric - Normal (extra)",
+      "house": "none",
+      "role": "extra",
+      "originalName": "Cleric - Normal",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/cleric---normal-(extra)-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/cleric---normal-(extra)-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/cleric---normal-(extra)-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Elf - Male (extra)",
+      "house": "none",
+      "role": "extra",
+      "originalName": "Elf - Male",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/elf---male-(extra)-walk-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/elf---male-(extra)-walk-left.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/elf---male-(extra)-idle-right.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 4,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Golem (extra)",
+      "house": "none",
+      "role": "extra",
+      "originalName": "Golem",
+      "animations": [
+        {
+          "name": "walk-right",
+          "file": "strips/golem-(extra)-walk-right.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 6,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/golem-(extra)-walk-left.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 6,
+          "fps": 8
+        },
+        {
+          "name": "idle-right",
+          "file": "strips/golem-(extra)-idle-right.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 6,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Petrified student",
+      "house": "none",
+      "role": "petrified",
+      "originalName": "Elf - Male (idle frame, greyscale)",
+      "animations": [
+        {
+          "name": "static",
+          "file": "strips/petrified-student-static.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    }
+  ]
+}

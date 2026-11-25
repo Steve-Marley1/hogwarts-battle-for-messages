@@ -1,6 +1,7 @@
 package hogwarts.livingBeings.masters;
 
 import hogwarts.livingBeings.LivingBeing;
+import hogwarts.environment.Tile;
 import hogwarts.livingBeings.House;
 import hogwarts.simulation.SpellBook;
 
@@ -18,9 +19,20 @@ public interface Master {
 
     SpellBook getMessages();
 
+    void setTile(Tile tile);
+
     /** A student hands over everything it knows (duplicates are ignored). */
     default void collectMessages(LivingBeing student) {
         getMessages().copyAllFrom(student.getMessages());
+    }
+
+    /**
+     * Clears the state kept by this singleton so that a new game can start
+     * in the same JVM: the stored messages and the tile of the old map.
+     */
+    default void resetForNewGame() {
+        getMessages().clear();
+        setTile(null);
     }
 
     /** Score = number of distinct spells stored by the Master. */

@@ -1,0 +1,540 @@
+{
+  "slug": "oga-lpc-races",
+  "name": "LPC Fantasy Races (human, goblin, elf, orc)",
+  "author": "Liberated Pixel Cup contributors (generator layers); composites made for this project",
+  "license": "OGA-BY 3.0 / CC-BY-SA 3.0 / GPL 3.0 (per layer; see CREDITS.csv of the generator)",
+  "sourceUrl": "https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator",
+  "attribution": "Characters composited from layers of the Universal LPC Spritesheet Character Generator (Liberated Pixel Cup). Credit all contributors listed in the generator CREDITS.csv (https://github.com/LiberatedPixelCup/Universal-LPC-Spritesheet-Character-Generator/blob/master/CREDITS.csv), including Stephen Challener (Redshrike), Johannes Sjolund (wulax), Eliza Wyatt (ElizaWy), Benjamin K. Smith (BenCreating), bluecarrot16, Evert, Napsio, Michael Whitlock and others. Licenses: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0 (derived art is shared under CC-BY-SA 3.0 / GPL 3.0).",
+  "frameSize": "64x64",
+  "notes": "Four fantasy races, one per house (human, goblin, elf, orc), each as a tunic-wearing student and a robed Master with a starry hat, composited with PIL from LPC layers. Same animations as the other LPC sets (4-direction walk, cast, slash, hurt); goblin and orc body colour was tinted green to match the heads; human and elf students are bald.",
+  "characters": [
+    {
+      "label": "Gryffindor student",
+      "house": "gryffindor",
+      "role": "student",
+      "originalName": "Human student",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/gryffindor-student-walk-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/gryffindor-student-walk-right.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/gryffindor-student-walk-left.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/gryffindor-student-walk-up.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "cast",
+          "file": "strips/gryffindor-student-cast-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 7,
+          "fps": 8
+        },
+        {
+          "name": "slash",
+          "file": "strips/gryffindor-student-slash-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 6,
+          "fps": 10
+        },
+        {
+          "name": "hurt",
+          "file": "strips/gryffindor-student-hurt.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 6,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Gryffindor master",
+      "house": "gryffindor",
+      "role": "master",
+      "originalName": "Human master",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/gryffindor-master-walk-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/gryffindor-master-walk-right.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/gryffindor-master-walk-left.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/gryffindor-master-walk-up.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "cast",
+          "file": "strips/gryffindor-master-cast-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 7,
+          "fps": 8
+        },
+        {
+          "name": "slash",
+          "file": "strips/gryffindor-master-slash-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 6,
+          "fps": 10
+        },
+        {
+          "name": "hurt",
+          "file": "strips/gryffindor-master-hurt.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 6,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Hufflepuff student",
+      "house": "hufflepuff",
+      "role": "student",
+      "originalName": "Goblin student",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/hufflepuff-student-walk-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/hufflepuff-student-walk-right.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/hufflepuff-student-walk-left.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/hufflepuff-student-walk-up.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "cast",
+          "file": "strips/hufflepuff-student-cast-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 7,
+          "fps": 8
+        },
+        {
+          "name": "slash",
+          "file": "strips/hufflepuff-student-slash-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 6,
+          "fps": 10
+        },
+        {
+          "name": "hurt",
+          "file": "strips/hufflepuff-student-hurt.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 6,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Hufflepuff master",
+      "house": "hufflepuff",
+      "role": "master",
+      "originalName": "Goblin master",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/hufflepuff-master-walk-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/hufflepuff-master-walk-right.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/hufflepuff-master-walk-left.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/hufflepuff-master-walk-up.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "cast",
+          "file": "strips/hufflepuff-master-cast-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 7,
+          "fps": 8
+        },
+        {
+          "name": "slash",
+          "file": "strips/hufflepuff-master-slash-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 6,
+          "fps": 10
+        },
+        {
+          "name": "hurt",
+          "file": "strips/hufflepuff-master-hurt.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 6,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Ravenclaw student",
+      "house": "ravenclaw",
+      "role": "student",
+      "originalName": "Elf student",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/ravenclaw-student-walk-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/ravenclaw-student-walk-right.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/ravenclaw-student-walk-left.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/ravenclaw-student-walk-up.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "cast",
+          "file": "strips/ravenclaw-student-cast-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 7,
+          "fps": 8
+        },
+        {
+          "name": "slash",
+          "file": "strips/ravenclaw-student-slash-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 6,
+          "fps": 10
+        },
+        {
+          "name": "hurt",
+          "file": "strips/ravenclaw-student-hurt.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 6,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Ravenclaw master",
+      "house": "ravenclaw",
+      "role": "master",
+      "originalName": "Elf master",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/ravenclaw-master-walk-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/ravenclaw-master-walk-right.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/ravenclaw-master-walk-left.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/ravenclaw-master-walk-up.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "cast",
+          "file": "strips/ravenclaw-master-cast-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 7,
+          "fps": 8
+        },
+        {
+          "name": "slash",
+          "file": "strips/ravenclaw-master-slash-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 6,
+          "fps": 10
+        },
+        {
+          "name": "hurt",
+          "file": "strips/ravenclaw-master-hurt.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 6,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Slytherin student",
+      "house": "slytherin",
+      "role": "student",
+      "originalName": "Orc student",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/slytherin-student-walk-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/slytherin-student-walk-right.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/slytherin-student-walk-left.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/slytherin-student-walk-up.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "cast",
+          "file": "strips/slytherin-student-cast-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 7,
+          "fps": 8
+        },
+        {
+          "name": "slash",
+          "file": "strips/slytherin-student-slash-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 6,
+          "fps": 10
+        },
+        {
+          "name": "hurt",
+          "file": "strips/slytherin-student-hurt.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 6,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Slytherin master",
+      "house": "slytherin",
+      "role": "master",
+      "originalName": "Orc master",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/slytherin-master-walk-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/slytherin-master-walk-right.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/slytherin-master-walk-left.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/slytherin-master-walk-up.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 8,
+          "fps": 10
+        },
+        {
+          "name": "cast",
+          "file": "strips/slytherin-master-cast-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 7,
+          "fps": 8
+        },
+        {
+          "name": "slash",
+          "file": "strips/slytherin-master-slash-down.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 6,
+          "fps": 10
+        },
+        {
+          "name": "hurt",
+          "file": "strips/slytherin-master-hurt.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 6,
+          "fps": 6
+        }
+      ]
+    },
+    {
+      "label": "Petrified student",
+      "house": "none",
+      "role": "petrified",
+      "originalName": "stone-tinted copy of Petrified student",
+      "animations": [
+        {
+          "name": "still",
+          "file": "strips/petrified-student-still.png",
+          "frameWidth": 64,
+          "frameHeight": 64,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    }
+  ]
+}

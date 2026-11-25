@@ -9,6 +9,7 @@ import hogwarts.livingBeings.houses.Gryffindor;
 import hogwarts.livingBeings.houses.Hufflepuff;
 import hogwarts.livingBeings.houses.Ravenclaw;
 import hogwarts.livingBeings.houses.Slytherin;
+import hogwarts.livingBeings.masters.Master;
 import hogwarts.livingBeings.masters.MasterGryffindor;
 import hogwarts.livingBeings.masters.MasterHufflepuff;
 import hogwarts.livingBeings.masters.MasterRavenclaw;
@@ -31,6 +32,37 @@ public final class SimulationSetup {
 
     private SimulationSetup() {
         // Utility class; instances are not needed.
+    }
+
+    /**
+     * Puts the static state back to a clean start, so that several games
+     * can run one after the other in the same JVM (the GUI "New game").
+     *
+     * <p>The four Masters are singletons: they are created here if needed,
+     * then their messages and their tile (which belongs to the previous
+     * map) are cleared. The instance counters restart at the number of
+     * Masters, one per house, because those objects stay alive. The
+     * encounter statistics and log are emptied. Called once, by the
+     * Simulation constructor.</p>
+     */
+    public static void resetWorld() {
+        Master[] masters = {
+                MasterGryffindor.getInstance(),
+                MasterHufflepuff.getInstance(),
+                MasterRavenclaw.getInstance(),
+                MasterSlytherin.getInstance()
+        };
+
+        for (Master master : masters) {
+            master.resetForNewGame();
+        }
+
+        LivingBeing.resetTotalCount(masters.length);
+        Gryffindor.resetCount(1);
+        Hufflepuff.resetCount(1);
+        Ravenclaw.resetCount(1);
+        Slytherin.resetCount(1);
+        Encounter.resetStatistics();
     }
 
     /**

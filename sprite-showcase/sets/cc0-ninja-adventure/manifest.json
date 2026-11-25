@@ -1,0 +1,548 @@
+{
+  "slug": "cc0-ninja-adventure",
+  "name": "Ninja Adventure Asset Pack",
+  "author": "Pixel-boy and AAA",
+  "license": "CC0",
+  "sourceUrl": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+  "attribution": "Not required (CC0). Appreciated: Ninja Adventure Asset Pack by Pixel-boy and AAA, https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+  "frameSize": "16x16",
+  "notes": "Top-down 16x16 style with about 80 characters, each with a 4-frame walk in four directions plus a single dead frame; the best fit for a grid game. Characters are ninjas, samurai and villagers rather than wizards, so houses are mapped by colour and the Slytherin Master is only loosely regal. Raw files come from the public GitHub copy MarioLDD/Kuroshiro-adventure (Assets/NinjaAdventure, which ships the original CC0 LICENSE.txt).",
+  "characters": [
+    {
+      "label": "Gryffindor student",
+      "house": "gryffindor",
+      "role": "student",
+      "originalName": "NinjaRed",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/gryffindor-student-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/gryffindor-student-walk-up.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/gryffindor-student-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/gryffindor-student-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-down",
+          "file": "strips/gryffindor-student-idle-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 1,
+          "fps": 1
+        },
+        {
+          "name": "dead",
+          "file": "strips/gryffindor-student-dead.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Gryffindor Master",
+      "house": "gryffindor",
+      "role": "master",
+      "originalName": "RedSamurai",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/gryffindor-master-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/gryffindor-master-walk-up.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/gryffindor-master-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/gryffindor-master-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-down",
+          "file": "strips/gryffindor-master-idle-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 1,
+          "fps": 1
+        },
+        {
+          "name": "dead",
+          "file": "strips/gryffindor-master-dead.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Hufflepuff student",
+      "house": "hufflepuff",
+      "role": "student",
+      "originalName": "NinjaYellow",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/hufflepuff-student-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/hufflepuff-student-walk-up.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/hufflepuff-student-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/hufflepuff-student-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-down",
+          "file": "strips/hufflepuff-student-idle-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 1,
+          "fps": 1
+        },
+        {
+          "name": "dead",
+          "file": "strips/hufflepuff-student-dead.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Hufflepuff Master",
+      "house": "hufflepuff",
+      "role": "master",
+      "originalName": "GoldKnight",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/hufflepuff-master-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/hufflepuff-master-walk-up.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/hufflepuff-master-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/hufflepuff-master-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-down",
+          "file": "strips/hufflepuff-master-idle-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 1,
+          "fps": 1
+        },
+        {
+          "name": "dead",
+          "file": "strips/hufflepuff-master-dead.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Ravenclaw student",
+      "house": "ravenclaw",
+      "role": "student",
+      "originalName": "NinjaBlue",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/ravenclaw-student-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/ravenclaw-student-walk-up.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/ravenclaw-student-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/ravenclaw-student-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-down",
+          "file": "strips/ravenclaw-student-idle-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 1,
+          "fps": 1
+        },
+        {
+          "name": "dead",
+          "file": "strips/ravenclaw-student-dead.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Ravenclaw Master",
+      "house": "ravenclaw",
+      "role": "master",
+      "originalName": "SamuraiBlue",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/ravenclaw-master-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/ravenclaw-master-walk-up.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/ravenclaw-master-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/ravenclaw-master-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-down",
+          "file": "strips/ravenclaw-master-idle-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 1,
+          "fps": 1
+        },
+        {
+          "name": "dead",
+          "file": "strips/ravenclaw-master-dead.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Slytherin student",
+      "house": "slytherin",
+      "role": "student",
+      "originalName": "NinjaGreen",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/slytherin-student-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/slytherin-student-walk-up.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/slytherin-student-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/slytherin-student-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-down",
+          "file": "strips/slytherin-student-idle-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 1,
+          "fps": 1
+        },
+        {
+          "name": "dead",
+          "file": "strips/slytherin-student-dead.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Slytherin Master",
+      "house": "slytherin",
+      "role": "master",
+      "originalName": "Greenman",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/slytherin-master-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/slytherin-master-walk-up.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/slytherin-master-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/slytherin-master-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-down",
+          "file": "strips/slytherin-master-idle-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 1,
+          "fps": 1
+        },
+        {
+          "name": "dead",
+          "file": "strips/slytherin-master-dead.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Old master (extra)",
+      "house": "none",
+      "role": "extra",
+      "originalName": "Master",
+      "animations": [
+        {
+          "name": "walk-down",
+          "file": "strips/old-master-(extra)-walk-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-up",
+          "file": "strips/old-master-(extra)-walk-up.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-left",
+          "file": "strips/old-master-(extra)-walk-left.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "walk-right",
+          "file": "strips/old-master-(extra)-walk-right.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 4,
+          "fps": 8
+        },
+        {
+          "name": "idle-down",
+          "file": "strips/old-master-(extra)-idle-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 1,
+          "fps": 1
+        },
+        {
+          "name": "dead",
+          "file": "strips/old-master-(extra)-dead.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Petrified statue",
+      "house": "none",
+      "role": "petrified",
+      "originalName": "Statue",
+      "animations": [
+        {
+          "name": "idle-down",
+          "file": "strips/petrified-statue-idle-down.png",
+          "frameWidth": 16,
+          "frameHeight": 16,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    },
+    {
+      "label": "Rock",
+      "house": "none",
+      "role": "obstacle",
+      "originalName": "TilesetNature rock (gray boulder)",
+      "animations": [
+        {
+          "name": "static",
+          "file": "strips/rock-static.png",
+          "frameWidth": 32,
+          "frameHeight": 32,
+          "frames": 1,
+          "fps": 1
+        }
+      ]
+    }
+  ]
+}

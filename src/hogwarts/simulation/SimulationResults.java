@@ -1,6 +1,7 @@
 
 package hogwarts.simulation;
 
+import hogwarts.livingBeings.House;
 import hogwarts.livingBeings.masters.Master;
 import hogwarts.livingBeings.masters.MasterGryffindor;
 import hogwarts.livingBeings.masters.MasterHufflepuff;
@@ -55,6 +56,25 @@ public final class SimulationResults {
         return masters.stream()
                 .anyMatch(entry ->
                         entry.master().hasAllMessages(totalMessages));
+    }
+
+    /**
+     * Returns the score of one house.
+     *
+     * @param house the house
+     * @return the number of distinct messages its master holds
+     */
+    public int getScore(House house) {
+        return masters.get(house.ordinal()).master().getScore();
+    }
+
+    /**
+     * Returns the number of distinct messages required for victory.
+     *
+     * @return the total number of messages
+     */
+    public int getTotalMessages() {
+        return totalMessages;
     }
 
     /**

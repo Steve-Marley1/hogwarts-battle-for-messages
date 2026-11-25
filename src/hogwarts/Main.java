@@ -1,24 +1,17 @@
+import hogwarts.gui.GameWindow;
 import hogwarts.simulation.Simulation;
 
-void main() {
-    Simulation simulation = new Simulation(
-            10,
-            10,
-            1,
-            7,
-            List.of(
-                    "Lumos",
-                    "Protego",
-                    "Accio",
-                    "Expelliarmus",
-                    "Stupefy",
-                    "Expecto Patronum",
-                    "Wingardium Leviosa",
-                    "Alohomora",
-                    "Petrificus Totalus",
-                    "Incendio"
-            )
-    );
+import javax.swing.SwingUtilities;
 
-    simulation.run();
+/**
+ * Entry point. The window is the default mode; "--console" runs the text
+ * simulation with the original parameters.
+ */
+void main(String[] args) {
+    if (args.length > 0 && args[0].equals("--console")) {
+        new Simulation(10, 10, 1, 7, Simulation.DEFAULT_MESSAGES).run();
+        return;
+    }
+
+    SwingUtilities.invokeLater(GameWindow::open);
 }
