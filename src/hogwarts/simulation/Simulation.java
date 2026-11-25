@@ -3,7 +3,6 @@ package hogwarts.simulation;
 
 import hogwarts.environment.Map;
 import hogwarts.livingBeings.LivingBeing;
-
 import hogwarts.utils.RandomGenerator;
 
 import java.util.ArrayList;
@@ -13,9 +12,11 @@ import java.util.List;
 /**
  * Coordinates the execution of the Hogwarts simulation.
  *
- * <p>The simulation initializes the world, advances mobile beings one
- * step at a time, and stops when a house master collects all messages
- * or the maximum number of steps is reached.</p>
+ * <p>Lab requirement (discrete time steps): at each step the mobile beings
+ * are shuffled with the {@link RandomGenerator}, then each active one gets
+ * exactly one polymorphic {@code move()} call, applied immediately. The
+ * simulation stops when a house master collects all messages or the maximum
+ * number of steps is reached.</p>
  */
 public class Simulation {
 
@@ -32,6 +33,9 @@ public class Simulation {
             "Petrificus Totalus",
             "Incendio"
     );
+
+    /** Share of the eligible tiles that are turned into obstacles. */
+    private static final double OBSTACLE_RATIO = 0.10;
 
     private final Map map;
     private final List<LivingBeing> mobileBeings = new ArrayList<>();
@@ -72,8 +76,8 @@ public class Simulation {
         SimulationSetup.resetWorld();
 
         this.map = new Map(width, height);
-        //10% of the eligible tiles will be blocked
-        this.map.placeObstacles(0.10);
+        // About 10% of the eligible tiles become obstacles.
+        this.map.placeObstacles(OBSTACLE_RATIO);
         this.maxSteps = maxSteps;
 
         int totalMessages = SimulationSetup.initialize(
@@ -85,7 +89,6 @@ public class Simulation {
 
         this.results = new SimulationResults(totalMessages);
         this.printer = new SimulationPrinter();
-
     }
 
     // ------------------------------------------------------------------
@@ -93,17 +96,43 @@ public class Simulation {
     // ------------------------------------------------------------------
 
     /**
-     * Runs the simulation until a master wins or the step limit is reached.
+     * Runs the simulation until a master wins or the step limit is reached,
+     * without any pause between the steps.
      */
     public void run() {
+        run(0);
+    }
+
+    /**
+     * Runs the simulation like {@link #run()}, and waits after each step so
+     * that a person can follow the console output (the optional slow-down
+     * of the lab).
+     *
+     * @param delayMillis the pause after each step in milliseconds
+     *                    (0 or less means no pause)
+     */
+    public void run(long delayMillis) {
         displayIntroduction();
         displayInitialState();
 
         while (!isFinished()) {
             step();
+            pause(delayMillis);
         }
 
         finish();
+    }
+
+    /** Sleeps for the given time; an interruption cancels the pause. */
+    private static void pause(long millis) {
+        if (millis <= 0) {
+            return;
+        }
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /**
@@ -156,7 +185,7 @@ public class Simulation {
             int newEnergy = being.getEnergyPoints();
 
             printer.displayMovementReport(
-                    currentStep, being,
+                    being,
                     oldX, oldY, oldEnergy,
                     newX, newY, newEnergy);
         }
@@ -192,10 +221,12 @@ public class Simulation {
         return currentStep;
     }
 
+    /** The maximum number of steps of this game. */
     public int getMaxSteps() {
         return maxSteps;
     }
 
+    /** The map of this game. */
     public Map getMap() {
         return map;
     }
@@ -213,8 +244,8 @@ public class Simulation {
         return Collections.unmodifiableList(new ArrayList<>(lastActingOrder));
     }
 
+    /** The scores and the winner of this game. */
     public SimulationResults getResults() {
         return results;
     }
-
 }

@@ -4,7 +4,7 @@ import hogwarts.environment.Map;
 import hogwarts.livingBeings.houses.Gryffindor;
 
 /**
- * Singleton: the one and only Master of Gryffindor.
+ * Singleton (lab requirement): the one and only Master of Gryffindor.
  * Stationary: it never moves, it only stores spells in its SafeZone.
  */
 public final class MasterGryffindor extends Gryffindor implements Master {

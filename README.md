@@ -12,21 +12,30 @@ There are no external dependencies or build tools.
 
 The program opens a window by default. Run everything from the project root, so that the `assets/` folder is found. If the art cannot be found, the program still runs and draws coloured circles instead.
 
-**Quick start**
+There are three ways to start the program. All of them need JDK 25 or later.
+
+**1. Run scripts** (compile into `out/` and start)
 
 ```bash
-./run.sh              # Linux, macOS, Git Bash: compile and open the window
+./run.sh              # Linux, macOS, Git Bash: open the window
 ./run.sh --console    # text version
 ```
 
 ```powershell
-run.bat               # Windows: compile and open the window
+run.bat               # Windows: open the window
 run.bat --console     # text version
 ```
 
-Both scripts compile into `out/`, check that a JDK 25 or later is installed, and pass their arguments to the program.
+Both scripts check that a JDK 25 or later is installed and pass their arguments to the program.
 
-**Manual commands**
+**2. Source launcher** (no compile step)
+
+```bash
+java src/Main.java              # open the window
+java src/Main.java --console    # text version
+```
+
+**3. Classic compile and run**
 
 Compiled classes go to `out/`, which is ignored by Git.
 
@@ -46,7 +55,16 @@ java -cp out Main
 java -cp out Main --console
 ```
 
-The main class is `Main`, not `hogwarts.Main`, because `Main.java` does not declare a package. Running `java src/hogwarts/Main.java` directly does not work: compile all the files first, as shown above.
+`Main.java` does not declare a package, so the main class is `Main`, not `hogwarts.Main`.
+
+**Console options**
+
+| Argument | Effect |
+|---|---|
+| `--console` | Runs the text version instead of the window. |
+| `--delay N` | Only with `--console`. Waits N milliseconds after each step, so that you can follow the run. The default is 0 (no pause). |
+
+For example, `./run.sh --console --delay 500` pauses half a second after each step. Any other argument prints a short usage message and exits with code 2.
 
 ## The window
 
@@ -94,7 +112,7 @@ The program first prints the number of instances of each class. At each step, it
 
 ## Configuration
 
-The console mode is configured in [`src/hogwarts/Main.java`](src/hogwarts/Main.java), and the window builds its simulations from its settings fields. Both use the same constructor and the same message list (`Simulation.DEFAULT_MESSAGES`):
+The console mode is configured in [`src/Main.java`](src/Main.java), and the window builds its simulations from its settings fields. Both use the same constructor and the same message list (`Simulation.DEFAULT_MESSAGES`):
 
 ```java
 new Simulation(width, height, studentsPerHouse, maxSteps, initialMessages);
@@ -166,19 +184,21 @@ Duels work like rock-paper-scissors: Protego beats Stupefy, Stupefy beats Expell
 ```text
 run.sh, run.bat               Compile and run (Linux and macOS, Windows)
 assets/                       Sprites, tiles and CREDITS.md
-src/hogwarts/
-├── Main.java                 Entry point: window by default, --console for text
-├── environment/              Map, SafeZone, Tile
-├── livingBeings/             LivingBeing base class, House, AgentState
-│   ├── alliances/            OrderOfThePhoenix, DarkAlliance
-│   ├── houses/               Student classes, one per house
-│   └── masters/              Master interface and its four singletons
-├── simulation/               Simulation loop, setup, results, display,
-│   │                         Encounter, EncounterEvent, SpellBook
-│   └── enums/                Direction, DuelSpell
-├── gui/                      Swing window: GameWindow, MapPanel, LogPanel,
-│                             ControlPanel, StatusPanel, animation classes
-└── utils/                    RandomGenerator
+docs/                         UML diagrams
+src/
+├── Main.java                 Entry point: window by default, --console [--delay N] for text
+└── hogwarts/
+    ├── environment/          Map, SafeZone, Tile
+    ├── livingBeings/         LivingBeing base class, House, AgentState
+    │   ├── alliances/        OrderOfThePhoenix, DarkAlliance
+    │   ├── houses/           Student classes, one per house
+    │   └── masters/          Master interface and its four singletons
+    ├── simulation/           Simulation loop, setup, results, display,
+    │   │                     Encounter, EncounterEvent, SpellBook
+    │   └── enums/            Direction, DuelSpell
+    ├── gui/                  Swing window: GameWindow, MapPanel, LogPanel,
+    │                         ControlPanel, StatusPanel, animation classes
+    └── utils/                RandomGenerator
 ```
 
 ## Art credits

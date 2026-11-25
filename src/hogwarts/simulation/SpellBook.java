@@ -9,8 +9,8 @@ import java.util.List;
 /**
  * The messages ("spells") known by an individual or stored by a Master.
  *
- * The assignment asks for "an array of strings", so the spells are kept in
- * a String[] that grows when it is full. The book never holds the same
+ * Lab requirement: the assignment asks for "an array of strings", so the
+ * spells are kept in a String[] that grows when it is full. The book never holds the same
  * spell twice: every add checks for duplicates first.
  */
 public class SpellBook {
@@ -54,10 +54,6 @@ public class SpellBook {
     /** Number of distinct spells (this is a Master's score). */
     public int size() {
         return size;
-    }
-
-    public boolean isEmpty() {
-        return size == 0;
     }
 
     /** Forgets everything (an individual who becomes an obstacle). */

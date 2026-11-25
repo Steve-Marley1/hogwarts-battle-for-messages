@@ -11,7 +11,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.Supplier;
 
@@ -30,6 +29,7 @@ final class StepAnimator {
     /** Time to cross one tile, in milliseconds of animation time. */
     private static final double TILE_MS = 120;
     private static final double WALK_FRAME_MS = 90;
+    private static final double ACTION_FRAME_MS = 90;
     private static final double CAST_MS = 650;
     private static final double HURT_MS = 600;
     private static final double LINK_MS = 450;
@@ -44,7 +44,6 @@ final class StepAnimator {
     private final Deque<Stage> stages = new ArrayDeque<>();
     private double elapsed;
     private boolean started;
-    private Consumer<EncounterEvent> playedListener;
 
     StepAnimator(Scene scene) {
         this.scene = scene;
@@ -141,7 +140,7 @@ final class StepAnimator {
     // by then the earlier turns of the step have moved the beings.
 
     private void planUnion(EncounterEvent event) {
-        stages.add(effectStage(LINK_MS, event, () -> {
+        stages.add(effectStage(LINK_MS, () -> {
             double[] a = centreOf(event.a());
             double[] b = centreOf(event.b());
             return List.of(
@@ -151,7 +150,7 @@ final class StepAnimator {
     }
 
     private void planExchange(EncounterEvent event) {
-        stages.add(effectStage(LINK_MS, event, () -> {
+        stages.add(effectStage(LINK_MS, () -> {
             double[] a = centreOf(event.a());
             double[] b = centreOf(event.b());
             return List.of(
@@ -164,7 +163,7 @@ final class StepAnimator {
         if (event.b() == null || event.b().getTile() == null) {
             return;
         }
-        stages.add(effectStage(LINK_MS, event, () -> {
+        stages.add(effectStage(LINK_MS, () -> {
             double[] student = centreOf(event.a());
             Tile masterTile = event.b().getTile();
             return List.of(Effect.envelope(student[0], student[1],
@@ -173,7 +172,7 @@ final class StepAnimator {
     }
 
     private void planBubble(EncounterEvent event) {
-        stages.add(effectStage(BUBBLE_MS, null, () -> {
+        stages.add(effectStage(BUBBLE_MS, () -> {
             double[] c = centreOf(event.a());
             return List.of(Effect.bubble(c[0], c[1], "SafeZone: no duel"));
         }));
@@ -187,7 +186,6 @@ final class StepAnimator {
         // Both cast their spell...
         stages.add(new Stage(CAST_MS,
                 () -> {
-                    notifyPlayed(event);
                     double[] a = centreOf(event.a());
                     double[] b = centreOf(event.b());
                     bubbles.clear();
@@ -237,17 +235,11 @@ final class StepAnimator {
     /**
      * A stage that creates its effects when it starts (so that positions
      * are current) and removes them when it ends.
-     *
-     * @param event the encounter being played, reported to the listener, or null
      */
-    private Stage effectStage(double duration, EncounterEvent event,
-                              Supplier<List<Effect>> creator) {
+    private Stage effectStage(double duration, Supplier<List<Effect>> creator) {
         List<Effect> effects = new ArrayList<>();
         return new Stage(duration,
                 () -> {
-                    if (event != null) {
-                        notifyPlayed(event);
-                    }
                     effects.clear();
                     effects.addAll(creator.get());
                     scene.getEffects().addAll(effects);
@@ -258,20 +250,6 @@ final class StepAnimator {
                     }
                 },
                 () -> scene.getEffects().removeAll(effects));
-    }
-
-    private void notifyPlayed(EncounterEvent event) {
-        if (playedListener != null) {
-            playedListener.accept(event);
-        }
-    }
-
-    /**
-     * Registers a listener called each time the replay of a union, exchange,
-     * duel or delivery starts, when both beings are at their drawn positions.
-     */
-    void setPlayedListener(Consumer<EncounterEvent> listener) {
-        this.playedListener = listener;
     }
 
     /** The middle of the tile where a being is drawn, in tile units. */
@@ -354,12 +332,6 @@ final class StepAnimator {
 
     /** Frame duration of the cast and hurt animations. */
     static double actionFrameMillis() {
-        return 90;
-    }
-
-    /** Finishes the animation at once. */
-    void finishNow() {
-        tick(Double.MAX_VALUE / 4);
-        scene.snapToModel();
+        return ACTION_FRAME_MS;
     }
 }

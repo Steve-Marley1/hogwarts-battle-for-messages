@@ -17,6 +17,11 @@ import java.util.List;
 /**
  * Root of the living part of the simulation (students and Masters).
  * <p>
+ * Lab requirements carried by this class: the common attributes (an array
+ * of messages without duplicates, the last direction taken, the energy
+ * points), the energy rules, the walk with obstacles, and the static
+ * instance counter (see getTotalCount()).
+ * <p>
  * move(), isAllyOf(), getHouse() and getMaster() are polymorphic: every
  * subclass answers them in its own way. Common behaviour such as energy,
  * walking, resting, delivering spells and movement tracking lives here.
@@ -27,32 +32,31 @@ public abstract class LivingBeing {
     // Static members
     // ------------------------------------------------------------------
 
+    /** Number of living beings created (static counter shown by the console). */
     private static int totalCount = 0;
 
-    /**
-     * Energy rules.
-     */
-    public static final int MAX_ENERGY = 100;
-    public static final int RECOVERY_PER_ACTION = 25;
-    public static final int COST_PER_TILE = 1;
-    public static final double TIRED_RATIO = 0.20;
+    // Energy rules.
+    private static final int MAX_ENERGY = 100;
+    private static final int RECOVERY_PER_ACTION = 25;
+    private static final int COST_PER_TILE = 1;
+    private static final double TIRED_RATIO = 0.20;
 
     // ------------------------------------------------------------------
     // Attributes
     // ------------------------------------------------------------------
 
-    protected String name;
-    protected Tile tile;
-    protected SpellBook messages;
-    protected int energyPoints;
-    protected int maxEnergyPoints;
-    protected Direction lastDirection;
-    protected boolean lastMoveBlocked;
-    protected AgentState state;
+    private final String name;
+    private Tile tile;
+    private final SpellBook messages = new SpellBook();
+    private int energyPoints;
+    private final int maxEnergyPoints = MAX_ENERGY;
+    private Direction lastDirection;
+    private boolean lastMoveBlocked;
+    private AgentState state = AgentState.RESTING;
 
     // Movement report for the most recent turn
-    protected String lastTurnReason;
-    protected int lastTurnTilesMoved;
+    private String lastTurnReason = "Turn has not started.";
+    private int lastTurnTilesMoved;
 
     /** Tiles walked during the most recent turn, start tile first. */
     private final List<Tile> lastPath = new ArrayList<>();
@@ -63,14 +67,7 @@ public abstract class LivingBeing {
 
     protected LivingBeing(String name) {
         this.name = name;
-        this.maxEnergyPoints = MAX_ENERGY;
         this.energyPoints = MAX_ENERGY;
-        this.messages = new SpellBook();
-        this.state = AgentState.RESTING;
-        this.lastDirection = null;
-        this.lastMoveBlocked = false;
-        this.lastTurnReason = "Turn has not started.";
-        this.lastTurnTilesMoved = 0;
         totalCount++;
     }
 
@@ -79,7 +76,8 @@ public abstract class LivingBeing {
     // ------------------------------------------------------------------
 
     /**
-     * One turn of this being.
+     * One turn of this being (polymorphic: each population moves in its own
+     * way, and a Master does not move at all).
      */
     public abstract void move(Map map);
 
@@ -88,6 +86,7 @@ public abstract class LivingBeing {
      */
     public abstract boolean isAllyOf(LivingBeing other);
 
+    /** The house (population) of this being. */
     public abstract House getHouse();
 
     /**
@@ -100,7 +99,8 @@ public abstract class LivingBeing {
     // ------------------------------------------------------------------
 
     /**
-     * Executes one turn using the movement rules supplied by the subclass.
+     * Executes one turn using the movement rules supplied by the subclass:
+     * the directions it may use and the most tiles it may walk.
      */
     protected void takeTurn(Map map, Direction[] allowed, int maxSteps) {
         lastTurnTilesMoved = 0;
@@ -118,7 +118,7 @@ public abstract class LivingBeing {
 
             if (energyPoints < maxEnergyPoints) {
                 int energyBefore = energyPoints;
-                rest(map);
+                rest();
 
                 lastTurnReason = "Rested in the home SafeZone and recovered "
                         + (energyPoints - energyBefore) + " energy point(s).";
@@ -160,8 +160,7 @@ public abstract class LivingBeing {
      * The reason records the actual outcome, including partial movement
      * followed by a blocked tile or an encounter.
      */
-
-    protected void walk(Map map, Direction d, int steps) {
+    private void walk(Map map, Direction d, int steps) {
         lastDirection = d;
         lastMoveBlocked = false;
 
@@ -255,7 +254,6 @@ public abstract class LivingBeing {
      * outside its own SafeZone, the individual loses as many energy points as
      * it had tiles left to walk.
      */
-
     private void stopWalking(String reason, int remainingSteps) {
         lastMoveBlocked = true;
         lastTurnReason = reason;
@@ -269,16 +267,15 @@ public abstract class LivingBeing {
         }
     }
 
-
     /**
      * Recovers energy while inside the SafeZone.
      */
-    protected void rest(Map map) {
+    private void rest() {
         state = AgentState.RESTING;
         recoverEnergy(RECOVERY_PER_ACTION);
     }
 
-    protected boolean isInOwnSafeZone() {
+    private boolean isInOwnSafeZone() {
         return tile != null
                 && tile.getSafeZone() != null
                 && tile.getSafeZone().getOwner() == getHouse();
@@ -287,7 +284,7 @@ public abstract class LivingBeing {
     /**
      * The Master copies our spells; the student retains their own copies.
      */
-    protected void deliverToMaster() {
+    private void deliverToMaster() {
         Encounter.deliverToMaster(this, getMaster());
     }
 
@@ -341,7 +338,7 @@ public abstract class LivingBeing {
     // Energy handling
     // ------------------------------------------------------------------
 
-    protected void consumeEnergy(int amount) {
+    private void consumeEnergy(int amount) {
         energyPoints = Math.max(0, energyPoints - amount);
 
         if (energyPoints == 0) {
@@ -349,18 +346,18 @@ public abstract class LivingBeing {
         }
     }
 
-    protected void recoverEnergy(int amount) {
+    private void recoverEnergy(int amount) {
         energyPoints = Math.min(maxEnergyPoints, energyPoints + amount);
     }
 
-    protected boolean isTired() {
+    private boolean isTired() {
         return energyPoints < TIRED_RATIO * maxEnergyPoints;
     }
 
     /**
      * At zero energy, the individual becomes petrified and loses its spells.
      */
-    protected void becomeObstacle() {
+    private void becomeObstacle() {
         state = AgentState.PETRIFIED;
         messages.clear();
     }

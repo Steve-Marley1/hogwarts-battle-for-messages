@@ -42,10 +42,6 @@ final class GameController implements ControlPanel.Listener {
         this.logPanel = logPanel;
     }
 
-    boolean isFinished() {
-        return finished;
-    }
-
     /** Gives the controller its control panel, which needs the controller first. */
     void setControlPanel(ControlPanel controlPanel) {
         this.controlPanel = controlPanel;
@@ -67,7 +63,11 @@ final class GameController implements ControlPanel.Listener {
         finished = false;
 
         // A blank seed means a really random game, even after a seeded one.
-        RandomGenerator.setSeed(seed != null ? seed : System.nanoTime());
+        if (seed != null) {
+            RandomGenerator.setSeed(seed);
+        } else {
+            RandomGenerator.setRandomSeed();
+        }
 
         Simulation game;
         try {

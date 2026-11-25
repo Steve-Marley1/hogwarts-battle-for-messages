@@ -2,6 +2,7 @@
 rem Compiles the project into out\ and starts it.
 rem   run.bat              opens the window
 rem   run.bat --console    runs the text version
+rem   run.bat --console --delay 500   same, waiting 500 ms after each step
 setlocal enabledelayedexpansion
 
 rem Work from the folder of this script, wherever it is called from.

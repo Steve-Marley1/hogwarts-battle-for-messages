@@ -42,8 +42,8 @@ public final class SimulationSetup {
      * then their messages and their tile (which belongs to the previous
      * map) are cleared. The instance counters restart at the number of
      * Masters, one per house, because those objects stay alive. The
-     * encounter statistics and log are emptied. Called once, by the
-     * Simulation constructor.</p>
+     * encounter log is emptied. Called once, by the Simulation
+     * constructor.</p>
      */
     public static void resetWorld() {
         Master[] masters = {
@@ -62,7 +62,7 @@ public final class SimulationSetup {
         Hufflepuff.resetCount(1);
         Ravenclaw.resetCount(1);
         Slytherin.resetCount(1);
-        Encounter.resetStatistics();
+        Encounter.clearLog();
     }
 
     /**
@@ -81,13 +81,6 @@ public final class SimulationSetup {
             int studentsPerHouse,
             List<String> initialMessages) {
 
-        if (map == null) {
-            throw new IllegalArgumentException("Map cannot be null.");
-        }
-        if (mobileBeings == null) {
-            throw new IllegalArgumentException(
-                    "Mobile beings list cannot be null.");
-        }
         if (studentsPerHouse < 1) {
             throw new IllegalArgumentException(
                     "There must be at least one student per house.");
@@ -174,7 +167,6 @@ public final class SimulationSetup {
         };
     }
 
-
     /**
      * Distributes distinct messages among randomly ordered students.
      *
@@ -188,11 +180,6 @@ public final class SimulationSetup {
     private static void distributeMessages(
             List<LivingBeing> mobileBeings,
             Set<String> messages) {
-
-        if (mobileBeings.isEmpty()) {
-            throw new IllegalArgumentException(
-                    "At least one student is required.");
-        }
 
         List<LivingBeing> shuffledStudents =
                 new ArrayList<>(mobileBeings);
@@ -209,5 +196,4 @@ public final class SimulationSetup {
             studentIndex++;
         }
     }
-
 }

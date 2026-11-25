@@ -4,7 +4,7 @@ import hogwarts.environment.Map;
 import hogwarts.livingBeings.houses.Ravenclaw;
 
 /**
- * Singleton: the one and only Master of Ravenclaw.
+ * Singleton (lab requirement): the one and only Master of Ravenclaw.
  * Stationary: it never moves, it only stores spells in its SafeZone.
  */
 public final class MasterRavenclaw extends Ravenclaw implements Master {

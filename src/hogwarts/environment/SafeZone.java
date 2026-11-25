@@ -50,11 +50,6 @@ public class SafeZone {
         return being != null && being.getHouse() == owner;
     }
 
-    /** Number of tiles in the zone. */
-    public int getArea() {
-        return width * height;
-    }
-
     // ------------------------------------------------------------------
     // Getters
     // ------------------------------------------------------------------

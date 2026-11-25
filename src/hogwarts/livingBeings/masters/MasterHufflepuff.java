@@ -4,7 +4,7 @@ import hogwarts.environment.Map;
 import hogwarts.livingBeings.houses.Hufflepuff;
 
 /**
- * Singleton: the one and only Master of Hufflepuff.
+ * Singleton (lab requirement): the one and only Master of Hufflepuff.
  * Stationary: it never moves, it only stores spells in its SafeZone.
  */
 public final class MasterHufflepuff extends Hufflepuff implements Master {

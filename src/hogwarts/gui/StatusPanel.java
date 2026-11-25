@@ -58,14 +58,6 @@ final class StatusPanel extends JPanel {
         }
     }
 
-    String getResultText() {
-        return resultLabel.getText();
-    }
-
-    String getScoreText(House house) {
-        return scoreLabels.get(house).getText();
-    }
-
     /** Shows the text of the result, or nothing when it is empty. */
     void setResult(String text) {
         resultLabel.setText(text);

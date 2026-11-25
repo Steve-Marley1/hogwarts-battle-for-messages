@@ -72,24 +72,6 @@ final class ControlPanel extends JPanel {
         play.setText(playing ? "Pause" : "Play");
     }
 
-    boolean isStepEnabled() {
-        return step.isEnabled();
-    }
-
-    boolean isPlayEnabled() {
-        return play.isEnabled();
-    }
-
-    /** Fills the seed field (used by tests). */
-    void setSeedText(String text) {
-        seed.setText(text);
-    }
-
-    /** Sets the speed slider, in percent (25 to 400). */
-    void setSpeedPercent(int percent) {
-        speed.setValue(percent);
-    }
-
     /** Animation speed factor, from 0.25 to 4. */
     double getSpeed() {
         return speed.getValue() / 100.0;

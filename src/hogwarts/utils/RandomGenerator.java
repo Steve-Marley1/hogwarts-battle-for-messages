@@ -5,9 +5,9 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * The single source of pseudo-random numbers for the whole simulation
- * (required by the assignment: "a specific class generating pseudo-random
- * numbers for all the needs in the code").
+ * Single source of pseudo-random numbers for the whole simulation (lab
+ * requirement: "a specific class generating pseudo-random numbers for all
+ * the needs in the code").
  *
  * Utility class: only static members, private constructor. It owns ONE
  * java.util.Random object, so every random draw of the program (obstacles,
@@ -33,20 +33,17 @@ public final class RandomGenerator {
         random.setSeed(seed);
     }
 
+    /** Seeds the generator from the clock, for a game that cannot be replayed. */
+    public static void setRandomSeed() {
+        random.setSeed(System.nanoTime());
+    }
+
     /** Random integer between min and max, both included. */
     public static int between(int min, int max) {
         if (min > max) {
             throw new IllegalArgumentException("min (" + min + ") > max (" + max + ")");
         }
         return min + random.nextInt(max - min + 1);
-    }
-
-    /** Random real number in [min, max). */
-    public static double between(double min, double max) {
-        if (min > max) {
-            throw new IllegalArgumentException("min (" + min + ") > max (" + max + ")");
-        }
-        return min + (max - min) * random.nextDouble();
     }
 
     /** True with probability p (0 = never, 1 = always). */

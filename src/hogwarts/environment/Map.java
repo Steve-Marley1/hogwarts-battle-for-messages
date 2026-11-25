@@ -13,7 +13,9 @@ import java.util.List;
 
 /**
  * The 2D world of the simulation: a rectangle of width x height tiles with
- * one SafeZone in each corner.
+ * one SafeZone in each corner (lab requirement), random obstacles,
+ * getNeighbours() (the tiles around a tile: 3 in a corner, 5 on a side, 8
+ * elsewhere) and directionToSafeZone() (the way home).
  * <p>
  * Coordinates: x = column (0 on the left), y = row (0 at the top), which
  * matches the dx / dy of the Direction enum (y grows downwards).
@@ -160,21 +162,6 @@ public class Map {
             }
         }
         clearObstacles();
-    }
-
-    /**
-     * Number of obstacle tiles (petrified individuals not included).
-     */
-    public int countObstacles() {
-        int count = 0;
-        for (Tile[] row : tiles) {
-            for (Tile tile : row) {
-                if (tile.hasObstacle()) {
-                    count++;
-                }
-            }
-        }
-        return count;
     }
 
     private void clearObstacles() {
@@ -442,7 +429,6 @@ public class Map {
      * ASCII picture of the map, one character per tile (see LEGEND).
      * Used by the console display at every time step.
      */
-
     public String render() {
         StringBuilder sb = new StringBuilder();
         String border = "+" + "-".repeat(3 * width + 1) + "+\n";
@@ -455,10 +441,9 @@ public class Map {
             sb.append("|\n");
         }
         sb.append(border);
-        sb.append(LEGEND+"\n");
+        sb.append(LEGEND).append("\n");
         return sb.toString();
     }
-
 
     private String symbolOf(Tile tile) {
         if (tile.hasObstacle()) {
@@ -492,8 +477,6 @@ public class Map {
 
         return tile.isInSafeZone() ? "::" : "..";
     }
-
-
 
     /**
      * One capital letter per house, used on the map and in the logs.

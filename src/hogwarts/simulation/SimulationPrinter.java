@@ -11,6 +11,13 @@ import hogwarts.livingBeings.houses.Slytherin;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Console display of the simulation (lab requirement: show as much
+ * information as possible at each step, including the message transfers).
+ * It prints the instance counters of the static attributes, the movement
+ * report of each being, the map, the scores and the encounters of the step,
+ * then the final result and the encounter history.
+ */
 public final class SimulationPrinter {
 
     /** Every encounter so far, kept for the final history. */
@@ -118,13 +125,17 @@ public final class SimulationPrinter {
         }
     }
 
+    /** Prints the title of the movement report of a step. */
     public void displayMovementReportHeader(int step) {
         System.out.println(
                 "\n=== MOVEMENT REPORT - STEP " + step + " ===");
     }
 
+    /**
+     * Prints what one being did during its turn: result, reason, positions,
+     * tiles moved, energy and state.
+     */
     public void displayMovementReport(
-            int step,
             LivingBeing being,
             int oldX,
             int oldY,

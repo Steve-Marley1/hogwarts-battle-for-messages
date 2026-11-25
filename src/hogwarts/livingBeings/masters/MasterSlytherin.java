@@ -4,7 +4,7 @@ import hogwarts.environment.Map;
 import hogwarts.livingBeings.houses.Slytherin;
 
 /**
- * Singleton: the one and only Master of Slytherin.
+ * Singleton (lab requirement): the one and only Master of Slytherin.
  * Stationary: it never moves, it only stores spells in its SafeZone.
  */
 public final class MasterSlytherin extends Slytherin implements Master {

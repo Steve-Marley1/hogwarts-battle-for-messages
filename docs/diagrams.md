@@ -14,7 +14,8 @@ Classes of the simulation and the relationships between them, with all their att
 classDiagram
     %% Hogwarts simulation - UML class diagram of the final code
     class Main {
-        ~main() void
+        ~main(String[]) void
+        ~usage() void
     }
     class Simulation {
         -Map map
@@ -25,6 +26,8 @@ classDiagram
         -SimulationIntroduction introduction
         +Simulation(int, int, int, int, List~String~)
         +run() void
+        +run(long) void
+        -pause(long)$ void
     }
     class SimulationSetup {
         <<utility>>
@@ -63,7 +66,7 @@ classDiagram
         -displayScores(SimulationResults) void
         -displayEncounters() void
         +displayMovementReportHeader(int) void
-        +displayMovementReport(int, LivingBeing, int, int, int, int, int, int) void
+        +displayMovementReport(LivingBeing, int, int, int, int, int, int) void
         +displayResult(SimulationResults) void
     }
     class SimulationIntroduction {
@@ -74,9 +77,6 @@ classDiagram
         <<utility>>
         +int MAX_EXCHANGE$
         +int MAX_STOLEN$
-        -int unionCount$
-        -int exchangeCount$
-        -int duelCount$
         -List~String~ log$
         -Encounter()
         +meet(LivingBeing, LivingBeing)$ void
@@ -89,9 +89,6 @@ classDiagram
         -tag(LivingBeing)$ String
         +getLog()$ List~String~
         +clearLog()$ void
-        +getUnionCount()$ int
-        +getExchangeCount()$ int
-        +getDuelCount()$ int
     }
     class SpellBook {
         -int INITIAL_CAPACITY$
@@ -101,7 +98,6 @@ classDiagram
         +add(String) boolean
         +contains(String) boolean
         +size() int
-        +isEmpty() boolean
         +clear() void
         +toArray() String[]
         +copyAllFrom(SpellBook) int
@@ -124,7 +120,6 @@ classDiagram
         -createSafeZones(int, int) void
         -addSafeZone(SafeZone, Tile) void
         +placeObstacles(double) void
-        +countObstacles() int
         -clearObstacles() void
         -canHoldObstacle(Tile) boolean
         -allSafeZonesConnected() boolean
@@ -179,7 +174,6 @@ classDiagram
         +SafeZone(House, int, int, int, int)
         +contains(Tile) boolean
         +isAccessibleTo(LivingBeing) boolean
-        +getArea() int
         +getOwner() House
         +getLeft() int
         +getTop() int
@@ -192,38 +186,38 @@ classDiagram
     class LivingBeing {
         <<abstract>>
         -int totalCount$
-        +int MAX_ENERGY$
-        +int RECOVERY_PER_ACTION$
-        +int COST_PER_TILE$
-        +double TIRED_RATIO$
-        #String name
-        #Tile tile
-        #SpellBook messages
-        #int energyPoints
-        #int maxEnergyPoints
-        #Direction lastDirection
-        #boolean lastMoveBlocked
-        #AgentState state
-        #String lastTurnReason
-        #int lastTurnTilesMoved
+        -int MAX_ENERGY$
+        -int RECOVERY_PER_ACTION$
+        -int COST_PER_TILE$
+        -double TIRED_RATIO$
+        -String name
+        -Tile tile
+        -SpellBook messages
+        -int energyPoints
+        -int maxEnergyPoints
+        -Direction lastDirection
+        -boolean lastMoveBlocked
+        -AgentState state
+        -String lastTurnReason
+        -int lastTurnTilesMoved
         #LivingBeing(String)
         +move(Map)* void
         +isAllyOf(LivingBeing)* boolean
         +getHouse()* House
         #getMaster()* Master
         #takeTurn(Map, Direction[], int) void
-        #walk(Map, Direction, int) void
+        -walk(Map, Direction, int) void
         -stopWalking(String, int) void
-        #rest(Map) void
-        #isInOwnSafeZone() boolean
-        #deliverToMaster() void
+        -rest() void
+        -isInOwnSafeZone() boolean
+        -deliverToMaster() void
         -randomAllowed(Direction[]) Direction
         -closestAllowed(Direction, Direction[]) Direction
         -candidates(Direction[]) List~Direction~
-        #consumeEnergy(int) void
-        #recoverEnergy(int) void
-        #isTired() boolean
-        #becomeObstacle() void
+        -consumeEnergy(int) void
+        -recoverEnergy(int) void
+        -isTired() boolean
+        -becomeObstacle() void
         +isActive() boolean
         +getMessages() SpellBook
         +getTile() Tile
@@ -366,8 +360,8 @@ classDiagram
         -Random random$
         -RandomGenerator()
         +setSeed(long)$ void
+        +setRandomSeed()$ void
         +between(int, int)$ int
-        +between(double, double)$ double
         +chance(double)$ boolean
         +pick(List~T~)$ T
         +shuffle(List~T~)$ void

@@ -19,7 +19,9 @@ import java.util.List;
  *   same house          -> union of all their spells (no duplicates)
  *   same alliance       -> each one copies a random number of the other's spells
  *   opposing alliances  -> duel; the winner TAKES random spells from the loser
- *   'b' is a Master     -> the Master collects the student's spells
+ *
+ * Also handles the transfer of a student's spells to its Master (the
+ * "transfer to the Master" rule of the lab, decided by the group).
  *
  * Utility class (static methods only): an encounter has no state of its own.
  * It also keeps a short text log of what happened, so the console display
@@ -32,11 +34,6 @@ public final class Encounter {
 
     /** Most spells taken by the winner of a duel (calibration). */
     public static final int MAX_STOLEN = 3;
-
-    // Statistics for the display (static: shared by the whole simulation).
-    private static int unionCount = 0;
-    private static int exchangeCount = 0;
-    private static int duelCount = 0;
 
     /** Text of the encounters since the last clearLog(). */
     private static final List<String> log = new ArrayList<>();
@@ -55,16 +52,12 @@ public final class Encounter {
     // Entry point
     // ------------------------------------------------------------------
 
-    /** 'a' was walking and its path is stopped by 'b'. */
+    /**
+     * 'a' was walking and its path is stopped by 'b'. Both are active
+     * students (LivingBeing.walk() only calls this in that case).
+     */
     public static void meet(LivingBeing a, LivingBeing b) {
-        if (a == null || b == null || a == b || !a.isActive() || !b.isActive()) {
-            return;
-        }
-        if (b instanceof Master master) {
-            deliverToMaster(a, master);
-        } else if (a instanceof Master master) {
-            deliverToMaster(b, master);
-        } else if (a.getHouse() == b.getHouse()) {
+        if (a.getHouse() == b.getHouse()) {
             shareEverything(a, b);
         } else if (a.isAllyOf(b)) {
             exchangeSome(a, b);
@@ -81,7 +74,6 @@ public final class Encounter {
     private static void shareEverything(LivingBeing a, LivingBeing b) {
         int toA = a.getMessages().copyAllFrom(b.getMessages());
         int toB = b.getMessages().copyAllFrom(a.getMessages());
-        unionCount++;
         events.add(event(Type.UNION, a, b, null, null, null));
         log.add(tag(a) + " <=> " + tag(b) + " union: +" + toA + " / +" + toB);
     }
@@ -92,7 +84,6 @@ public final class Encounter {
                 RandomGenerator.between(1, MAX_EXCHANGE));
         String[] toB = b.getMessages().copyRandomFrom(a.getMessages(),
                 RandomGenerator.between(1, MAX_EXCHANGE));
-        exchangeCount++;
         events.add(event(Type.EXCHANGE, a, b, null, null, null));
         log.add(tag(a) + " <-> " + tag(b) + " exchange: " + a.getName() + " gets " + Arrays.toString(toA)
                 + ", " + b.getName() + " gets " + Arrays.toString(toB));
@@ -114,7 +105,6 @@ public final class Encounter {
         LivingBeing loser = (winner == a) ? b : a;
         String[] taken = winner.getMessages().stealRandomFrom(loser.getMessages(),
                 RandomGenerator.between(1, MAX_STOLEN));
-        duelCount++;
         events.add(event(Type.DUEL, a, b, winner, lastSpellA, lastSpellB));
         log.add("   " + winner.getName() + " wins and takes " + Arrays.toString(taken)
                 + " from " + loser.getName());
@@ -140,9 +130,6 @@ public final class Encounter {
 
     /** A student hands its spells to its own Master; new spells are logged. */
     public static void deliverToMaster(LivingBeing student, Master master) {
-        if (student.getHouse() != master.getHouse()) {
-            return; // cannot happen: strangers cannot enter a SafeZone
-        }
         int before = master.getScore();
         master.collectMessages(student);
         int gained = master.getScore() - before;
@@ -191,24 +178,9 @@ public final class Encounter {
         return Collections.unmodifiableList(new ArrayList<>(events));
     }
 
-    /** To call at the start of each time step. */
+    /** Empties the log and the events: called at the start of each time step and for a new game. */
     public static void clearLog() {
         log.clear();
         events.clear();
     }
-
-    /**
-     * Starts from a clean state for a new game in the same JVM: empties the
-     * log and the events and sets the statistics back to zero.
-     */
-    public static void resetStatistics() {
-        clearLog();
-        unionCount = 0;
-        exchangeCount = 0;
-        duelCount = 0;
-    }
-
-    public static int getUnionCount() { return unionCount; }
-    public static int getExchangeCount() { return exchangeCount; }
-    public static int getDuelCount() { return duelCount; }
 }

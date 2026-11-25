@@ -21,10 +21,6 @@ public final class GameWindow extends JFrame {
 
     private static final String TITLE = "Hogwarts: The Battle for the Messages";
 
-    private transient GameController controller;
-    private ControlPanel controlPanel;
-    private StatusPanel statusPanel;
-
     private GameWindow(Sprites sprites) {
         super(TITLE);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
@@ -36,11 +32,11 @@ public final class GameWindow extends JFrame {
         Simulation first = new Simulation(10, 10, 3, 100, Simulation.DEFAULT_MESSAGES);
         Scene scene = new Scene(first);
         MapPanel mapPanel = new MapPanel(sprites, scene);
-        statusPanel = new StatusPanel();
+        StatusPanel statusPanel = new StatusPanel();
 
-        controller =
+        GameController controller =
                 new GameController(this, mapPanel, statusPanel, logPanel);
-        controlPanel = new ControlPanel(controller);
+        ControlPanel controlPanel = new ControlPanel(controller);
         controller.setControlPanel(controlPanel);
 
         JPanel left = new JPanel(new BorderLayout());
@@ -68,23 +64,10 @@ public final class GameWindow extends JFrame {
     /**
      * Creates and shows the window. Call it on the event dispatch thread.
      */
-    public static GameWindow open() {
+    public static void open() {
         Sprites sprites = Sprites.load();
-        GameWindow window = new GameWindow(sprites);
+        new GameWindow(sprites);
         reportMissing(sprites.getMissing());
-        return window;
-    }
-
-    GameController getController() {
-        return controller;
-    }
-
-    ControlPanel getControlPanel() {
-        return controlPanel;
-    }
-
-    StatusPanel getStatusPanel() {
-        return statusPanel;
     }
 
     private static void reportMissing(List<String> missing) {

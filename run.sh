@@ -2,6 +2,7 @@
 # Compiles the project into out/ and starts it.
 #   ./run.sh              opens the window
 #   ./run.sh --console    runs the text version
+#   ./run.sh --console --delay 500   same, waiting 500 ms after each step
 set -e
 
 # Work from the folder of this script, wherever it is called from.
