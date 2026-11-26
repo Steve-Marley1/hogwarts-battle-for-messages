@@ -1,11 +1,14 @@
 package hogwarts.gui;
 
+import hogwarts.environment.Tile;
 import hogwarts.livingBeings.LivingBeing;
 import hogwarts.simulation.Simulation;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Everything the map panel draws besides the model itself: one
@@ -19,6 +22,10 @@ final class Scene {
             new IdentityHashMap<>();
     private final List<BeingView> viewList = new ArrayList<>();
     private final List<Effect> effects = new ArrayList<>();
+    /** New obstacles not drawn yet: the meteorite has not landed. */
+    private final Set<Tile> hiddenObstacles =
+            Collections.newSetFromMap(new IdentityHashMap<>());
+    private boolean showingRoutes = true;
 
     Scene(Simulation simulation) {
         this.simulation = simulation;
@@ -37,6 +44,7 @@ final class Scene {
             view.faceLastDirection();
         }
         effects.clear();
+        hiddenObstacles.clear();
     }
 
     Simulation getSimulation() {
@@ -54,5 +62,20 @@ final class Scene {
 
     List<Effect> getEffects() {
         return effects;
+    }
+
+    /** Obstacles of the model that the map must not draw yet. */
+    Set<Tile> getHiddenObstacles() {
+        return hiddenObstacles;
+    }
+
+    /** True when the planned ways home of the tired students are drawn. */
+    boolean isShowingRoutes() {
+        return showingRoutes;
+    }
+
+    /** Routes are hidden while a step is animated, because they are planned from the final positions. */
+    void setShowingRoutes(boolean showingRoutes) {
+        this.showingRoutes = showingRoutes;
     }
 }

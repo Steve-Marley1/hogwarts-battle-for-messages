@@ -6,7 +6,9 @@ import hogwarts.simulation.Encounter;
 import hogwarts.simulation.EncounterEvent;
 import hogwarts.simulation.Simulation;
 import hogwarts.simulation.enums.DuelSpell;
+import hogwarts.simulation.events.EventOutcome;
 
+import java.awt.Color;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -34,6 +36,8 @@ final class StepAnimator {
     private static final double HURT_MS = 600;
     private static final double LINK_MS = 450;
     private static final double BUBBLE_MS = 500;
+    private static final double FALL_MS = 700;
+    private static final double IMPACT_MS = 800;
 
     /** One timed piece of the animation. */
     private record Stage(double duration, Runnable onStart,
@@ -64,11 +68,27 @@ final class StepAnimator {
         Simulation simulation = scene.getSimulation();
         List<LivingBeing> order = simulation.getLastActingOrder();
         List<EncounterEvent> events = Encounter.getEvents();
+        List<EventOutcome> randomEvents = simulation.getLastRandomEvents();
+
+        // A random event only happens at the end of the step: until it is
+        // played, its victim is still standing and its crater is not there.
+        List<LivingBeing> struck = new ArrayList<>();
+        for (EventOutcome outcome : randomEvents) {
+            if (outcome.victim() != null) {
+                struck.add(outcome.victim());
+            }
+            if (outcome.newObstacle()) {
+                scene.getHiddenObstacles().add(outcome.tile());
+            }
+        }
 
         // Beings that did not act already show their final state.
         for (BeingView view : scene.getViews()) {
             if (!order.contains(view.getBeing())) {
                 view.snapToModel();
+                if (struck.contains(view.getBeing())) {
+                    view.setPetrified(false);
+                }
             }
         }
 
@@ -92,9 +112,50 @@ final class StepAnimator {
                 planEvent(event);
             }
             planWalk(view, path.subList(cursor, path.size()));
-            if (!being.isActive()) {
+            if (!being.isActive() && !struck.contains(being)) {
                 planPetrification(view);
             }
+        }
+
+        for (EventOutcome outcome : randomEvents) {
+            planRandomEvent(outcome);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Random events (bonus)
+    // ------------------------------------------------------------------
+
+    /** A meteorite falls (or a virus spreads), then its victim is petrified. */
+    private void planRandomEvent(EventOutcome outcome) {
+        Tile tile = outcome.tile();
+        double x = tile.getX() + 0.5;
+        double y = tile.getY() + 0.5;
+        boolean meteor = outcome.kind() == EventOutcome.Kind.METEOR;
+        LivingBeing victim = outcome.victim();
+
+        if (meteor) {
+            stages.add(effectStage(FALL_MS, () -> List.of(Effect.meteor(x, y))));
+        }
+
+        String label;
+        if (victim != null) {
+            label = (meteor ? "Meteorite! " : "Virus! ") + victim.getName() + " petrified";
+        } else {
+            label = outcome.newObstacle() ? "Meteorite! New obstacle" : "Meteorite! No crater";
+        }
+        stages.add(effectStage(IMPACT_MS, () -> {
+            if (outcome.newObstacle()) {
+                scene.getHiddenObstacles().remove(tile);
+            }
+            Effect impact = meteor ? Effect.flash(x, y, new Color(0xff7a1a))
+                    : Effect.virus(x, y);
+            return List.of(impact, Effect.bubble(x, y, label));
+        }));
+
+        BeingView view = victim == null ? null : scene.viewOf(victim);
+        if (view != null) {
+            planPetrification(view);
         }
     }
 

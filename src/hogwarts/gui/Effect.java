@@ -11,7 +11,7 @@ final class Effect {
 
     /** The kinds of decoration. */
     enum Kind {
-        ENVELOPE, FLASH, BUBBLE
+        ENVELOPE, FLASH, BUBBLE, METEOR, VIRUS
     }
 
     private final Kind kind;
@@ -47,6 +47,16 @@ final class Effect {
     /** A small speech bubble above a point. */
     static Effect bubble(double x, double y, String text) {
         return new Effect(Kind.BUBBLE, x, y, x, y, text, null);
+    }
+
+    /** A meteorite that falls from the top of the map onto a point. */
+    static Effect meteor(double x, double y) {
+        return new Effect(Kind.METEOR, x, -1.5, x, y, null, null);
+    }
+
+    /** A green cloud that swells around a point. */
+    static Effect virus(double x, double y) {
+        return new Effect(Kind.VIRUS, x, y, x, y, null, null);
     }
 
     Kind getKind() {

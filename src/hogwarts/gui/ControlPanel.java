@@ -1,6 +1,14 @@
 package hogwarts.gui;
 
+import hogwarts.livingBeings.homing.DirectHoming;
+import hogwarts.livingBeings.homing.HomingStrategy;
+import hogwarts.livingBeings.homing.ShortestPathHoming;
+
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JSlider;
@@ -34,9 +42,16 @@ final class ControlPanel extends JPanel {
     private final JSpinner students = new JSpinner(new SpinnerNumberModel(3, 1, 8, 1));
     private final JSpinner maxSteps = new JSpinner(new SpinnerNumberModel(100, 1, 1000, 1));
     private final JTextField seed = new JTextField(8);
+    private final JComboBox<String> homing = new JComboBox<>(new String[]{"Shortest path", "Direct"});
+    private final JCheckBox events = new JCheckBox("Meteorites & virus", true);
 
     ControlPanel(Listener listener) {
-        super(new FlowLayout(FlowLayout.LEFT, 8, 6));
+        // Two rows, so that every setting stays visible in a narrow window.
+        setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        JPanel settings = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        settings.setBorder(BorderFactory.createTitledBorder(
+                "Next game (click New game to apply)"));
 
         newGame.addActionListener(event -> listener.onNewGame());
         step.addActionListener(event -> listener.onStep());
@@ -45,18 +60,27 @@ final class ControlPanel extends JPanel {
                 speedLabel.setText(String.format("%.2fx", getSpeed())));
         seed.setToolTipText("Leave empty for a random game");
 
-        add(newGame);
-        add(step);
-        add(play);
-        add(new JLabel("Speed"));
-        add(speed);
-        add(speedLabel);
-        add(new JLabel("  Students per house"));
-        add(students);
-        add(new JLabel("Max steps"));
-        add(maxSteps);
-        add(new JLabel("Seed"));
-        add(seed);
+        actions.add(newGame);
+        actions.add(step);
+        actions.add(play);
+        actions.add(new JLabel("Speed"));
+        actions.add(speed);
+        actions.add(speedLabel);
+
+        settings.add(new JLabel("Students per house"));
+        settings.add(students);
+        settings.add(new JLabel("Max steps"));
+        settings.add(maxSteps);
+        settings.add(new JLabel("Seed"));
+        settings.add(seed);
+        homing.setToolTipText("How tired students go home (bonus: shortest path on a graph)");
+        settings.add(new JLabel("  Way home"));
+        settings.add(homing);
+        events.setToolTipText("Bonus: a meteorite (5% per step) or a virus (1% per step) may petrify a student");
+        settings.add(events);
+
+        add(actions);
+        add(settings);
     }
 
     /**
@@ -88,5 +112,20 @@ final class ControlPanel extends JPanel {
     /** The text of the seed field, trimmed (empty for a random game). */
     String getSeedText() {
         return seed.getText().trim();
+    }
+
+    /** The homing strategy chosen for the next game. */
+    HomingStrategy getHomingStrategy() {
+        return homing.getSelectedIndex() == 1 ? new DirectHoming() : new ShortestPathHoming();
+    }
+
+    /** The name of the chosen way home, as shown in the list. */
+    String getHomingLabel() {
+        return (String) homing.getSelectedItem();
+    }
+
+    /** True if meteorites and viruses are allowed in the next game. */
+    boolean isRandomEventsEnabled() {
+        return events.isSelected();
     }
 }

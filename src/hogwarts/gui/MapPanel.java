@@ -3,6 +3,7 @@ package hogwarts.gui;
 import hogwarts.environment.Map;
 import hogwarts.environment.SafeZone;
 import hogwarts.environment.Tile;
+import hogwarts.livingBeings.AgentState;
 import hogwarts.livingBeings.LivingBeing;
 import hogwarts.livingBeings.masters.Master;
 
@@ -98,6 +99,7 @@ final class MapPanel extends JPanel {
         drawTerrain(g, map);
         drawZones(g, map);
         drawObstacles(g, map);
+        drawRoutesHome(g, map);
         drawFigures(g, map);
         drawEffects(g);
         g.dispose();
@@ -153,10 +155,67 @@ final class MapPanel extends JPanel {
     private void drawObstacles(Graphics2D g, Map map) {
         for (int y = 0; y < map.getHeight(); y++) {
             for (int x = 0; x < map.getWidth(); x++) {
-                if (map.getTile(x, y).hasObstacle()) {
+                Tile tile = map.getTile(x, y);
+                if (tile.hasObstacle() && !scene.getHiddenObstacles().contains(tile)) {
                     paintRock(g, originX + x * tileSize,
                             originY + y * tileSize, tileSize);
                 }
+            }
+        }
+    }
+
+    /**
+     * Bonus: for each tired student, a dashed line in the colour of its
+     * house shows the whole way home chosen by the homing strategy. It ends
+     * with a dot in the SafeZone, or with a red cross where the route is
+     * blocked (this happens with the direct line, not with the shortest path).
+     */
+    private void drawRoutesHome(Graphics2D g, Map map) {
+        if (!scene.isShowingRoutes()) {
+            return;
+        }
+        float width = Math.max(2.5f, tileSize / 14f);
+        for (BeingView view : scene.getViews()) {
+            LivingBeing being = view.getBeing();
+            if (being.getState() != AgentState.GOING_HOME) {
+                continue;
+            }
+            List<Tile> route = being.previewRouteHome(map);
+            if (route.isEmpty()) {
+                continue;
+            }
+            int[] xs = new int[route.size()];
+            int[] ys = new int[route.size()];
+            for (int i = 0; i < route.size(); i++) {
+                xs[i] = originX + route.get(i).getX() * tileSize + tileSize / 2;
+                ys[i] = originY + route.get(i).getY() * tileSize + tileSize / 2;
+            }
+            if (xs.length > 1) {
+                g.setStroke(new BasicStroke(width + 2.5f, BasicStroke.CAP_ROUND,
+                        BasicStroke.JOIN_ROUND));
+                g.setColor(new Color(0, 0, 0, 120));
+                g.drawPolyline(xs, ys, xs.length);
+                g.setStroke(new BasicStroke(width, BasicStroke.CAP_ROUND,
+                        BasicStroke.JOIN_ROUND, 1f,
+                        new float[]{width * 2.5f, width * 2f}, 0f));
+                g.setColor(HouseColors.of(being.getHouse()));
+                g.drawPolyline(xs, ys, xs.length);
+            }
+
+            int last = xs.length - 1;
+            int r = Math.max(5, tileSize / 8);
+            if (map.getSafeZone(being.getHouse()).contains(route.get(last))) {
+                g.setColor(HouseColors.of(being.getHouse()));
+                g.fill(new Ellipse2D.Double(xs[last] - r, ys[last] - r, 2 * r, 2 * r));
+                g.setColor(Color.WHITE);
+                g.setStroke(new BasicStroke(1.5f));
+                g.draw(new Ellipse2D.Double(xs[last] - r, ys[last] - r, 2 * r, 2 * r));
+            } else {
+                g.setColor(new Color(0xd93025));
+                g.setStroke(new BasicStroke(width + 1f, BasicStroke.CAP_ROUND,
+                        BasicStroke.JOIN_ROUND));
+                g.drawLine(xs[last] - r, ys[last] - r, xs[last] + r, ys[last] + r);
+                g.drawLine(xs[last] - r, ys[last] + r, xs[last] + r, ys[last] - r);
             }
         }
     }
@@ -388,7 +447,46 @@ final class MapPanel extends JPanel {
                 }
                 case BUBBLE -> paintBubble(g, effect.getText(), x,
                         y - (int) (tileSize * 0.85));
+                case METEOR -> paintMeteor(g, x, y);
+                case VIRUS -> paintVirus(g, x, y, progress);
             }
+        }
+    }
+
+    /** A burning rock with its tail, falling down and slightly to the right. */
+    private void paintMeteor(Graphics2D g, int x, int y) {
+        double size = tileSize * 0.5;
+        double tail = tileSize * 1.4;
+        int tx = (int) (x - tail * 0.45);
+        int ty = (int) (y - tail);
+        g.setStroke(new BasicStroke((float) (size * 0.8), BasicStroke.CAP_ROUND,
+                BasicStroke.JOIN_ROUND));
+        g.setColor(new Color(255, 150, 30, 110));
+        g.drawLine(tx, ty, x, y);
+        g.setStroke(new BasicStroke((float) (size * 0.4), BasicStroke.CAP_ROUND,
+                BasicStroke.JOIN_ROUND));
+        g.setColor(new Color(255, 230, 120, 180));
+        g.drawLine((tx + x) / 2, (ty + y) / 2, x, y);
+        g.setColor(new Color(0x6b3a1e));
+        g.fill(new Ellipse2D.Double(x - size / 2, y - size / 2, size, size));
+        g.setColor(new Color(0xff7a1a));
+        g.setStroke(new BasicStroke(2.5f));
+        g.draw(new Ellipse2D.Double(x - size / 2, y - size / 2, size, size));
+    }
+
+    /** A green cloud of germs that swells and fades. */
+    private void paintVirus(Graphics2D g, int x, int y, double progress) {
+        double r = tileSize * (0.35 + 0.45 * progress);
+        int alpha = (int) (170 * (1 - progress * 0.7));
+        g.setColor(new Color(92, 214, 92, alpha));
+        g.fill(new Ellipse2D.Double(x - r, y - r, 2 * r, 2 * r));
+        g.setColor(new Color(30, 122, 30, Math.min(255, alpha + 60)));
+        double germ = tileSize * 0.13;
+        for (int i = 0; i < 6; i++) {
+            double angle = i * Math.PI / 3 + progress * 2;
+            double d = r * 0.6;
+            g.fill(new Ellipse2D.Double(x + Math.cos(angle) * d - germ / 2,
+                    y + Math.sin(angle) * d - germ / 2, germ, germ));
         }
     }
 

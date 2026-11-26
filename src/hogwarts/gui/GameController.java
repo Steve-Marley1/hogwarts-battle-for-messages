@@ -81,6 +81,9 @@ final class GameController implements ControlPanel.Listener {
             return;
         }
 
+        game.setHomingStrategy(controlPanel.getHomingStrategy());
+        game.setRandomEventsEnabled(controlPanel.isRandomEventsEnabled());
+
         logPanel.clear();
         simulation = game;
         simulation.displayIntroduction();
@@ -117,6 +120,7 @@ final class GameController implements ControlPanel.Listener {
             return;
         }
         simulation.step();
+        scene.setShowingRoutes(false);
         animator.start();
         animating = true;
         lastTickNanos = System.nanoTime();
@@ -141,6 +145,7 @@ final class GameController implements ControlPanel.Listener {
         timer.stop();
         animating = false;
         scene.snapToModel();
+        scene.setShowingRoutes(true);
         statusPanel.update(simulation);
         mapPanel.repaint();
 
