@@ -1,37 +1,152 @@
 # UML diagrams
 
-The class diagram matches the final code. The state and activity diagrams come from the design phase, so some names and details differ from the implementation.
+All diagrams match the final code. The class diagrams were checked member by member against the compiled classes (`javap -p`).
 
-- [Class diagram](#class-diagram)
+- [Class diagram: simulation model](#class-diagram-simulation-model)
+- [Class diagram: Swing window](#class-diagram-swing-window)
 - [State diagram](#state-diagram)
 - [Activity diagram](#activity-diagram)
 
-## Class diagram
+Notation used in the class diagrams: visibility `+` public, `#` protected, `-` private, `~` package-private. Static members end with `$` and abstract methods with `*`. Compiler-generated members (enum `values()`/`valueOf()`, record `equals()`/`hashCode()`/`toString()`, lambdas) are left out.
 
-Classes of the simulation and the relationships between them, with all their attributes and methods. Visibility: `+` public, `#` protected, `-` private, `~` package-private. Static members end with `$` and abstract methods with `*`.
+## Class diagram: simulation model
+
+Classes of the simulation (packages `environment`, `livingBeings`, `simulation`, `utils` and the `Main` entry point) with all their attributes and methods.
+
+The three object concepts and the design pattern can be read on this diagram:
+
+- **Encapsulation**: every attribute is private, and the state is reached through getters or through behaviour methods (`move`, `meet`, `collectMessages`). The `Tile` and `SafeZone` setters are package-private, so only `Map` can change the terrain.
+- **Inheritance**: `LivingBeing` → alliance (`OrderOfThePhoenix`, `DarkAlliance`) → house (`Gryffindor`, `Hufflepuff`, `Ravenclaw`, `Slytherin`) → Master.
+- **Polymorphism**: `Simulation.step()` calls the abstract `move(Map)` on every `LivingBeing`. Each house overrides it with its own movement rule, and each Master overrides it again to stay still. `isAllyOf()` is resolved by the alliance class.
+- **Singleton**: the four classes `MasterGryffindor`, `MasterHufflepuff`, `MasterRavenclaw` and `MasterSlytherin` have a private constructor and a static `getInstance()`.
+- **Strategy** (bonus, second design pattern): a student asks its `HomingStrategy` for the way home; `DirectHoming` and `ShortestPathHoming` can be swapped without changing `LivingBeing` or `Simulation`.
+- **Random events** (bonus): `RandomEvent.happen()` is abstract and implemented differently by `Meteor` and `Virus`.
+- **Static attributes**: `LivingBeing.totalCount` and the `count` of each house give the number of instances, which is printed at each step.
 
 ```mermaid
 classDiagram
-    %% Hogwarts simulation - UML class diagram of the final code
+    %% Hogwarts simulation - UML class diagram of the simulation model
     class Main {
         ~main(String[]) void
         ~usage() void
     }
     class Simulation {
+        +List~String~ DEFAULT_MESSAGES$
+        -double OBSTACLE_RATIO$
         -Map map
         -List~LivingBeing~ mobileBeings
         -int maxSteps
         -SimulationResults results
         -SimulationPrinter printer
         -SimulationIntroduction introduction
+        -List~LivingBeing~ lastActingOrder
+        -int currentStep
+        -boolean finished
+        -List~RandomEvent~ randomEvents
+        -boolean randomEventsEnabled
+        -List~EventOutcome~ lastRandomEvents
         +Simulation(int, int, int, int, List~String~)
         +run() void
         +run(long) void
         -pause(long)$ void
+        +displayIntroduction() void
+        +displayInitialState() void
+        +step() void
+        +isFinished() boolean
+        +finish() void
+        +getCurrentStep() int
+        +getMaxSteps() int
+        +getMap() Map
+        +getMobileBeings() List~LivingBeing~
+        +getLastActingOrder() List~LivingBeing~
+        +getResults() SimulationResults
+        +setRandomEventsEnabled(boolean) void
+        +isRandomEventsEnabled() boolean
+        +getLastRandomEvents() List~EventOutcome~
+        +setHomingStrategy(HomingStrategy) void
+        +getHomingStrategyName() String
+        +countPetrified() int
+    }
+    class SimulationStatistics {
+        +int MAP_SIZE$
+        +int STUDENTS_PER_HOUSE$
+        +int MAX_STEPS$
+        -int games
+        -long firstSeed
+        -boolean randomEvents
+        +SimulationStatistics(int, long, boolean)
+        +run() void
+        -play(HomingStrategy) Summary
+    }
+    class Summary["SimulationStatistics.Summary"] {
+        -String name
+        -int[] wins
+        -int draws
+        -int games
+        -int targetReached
+        -long stepsToTarget
+        -long bestScores
+        -long allScores
+        -long petrified
+        -Summary(String)
+        -add(Simulation) void
+        -print() void
+    }
+    class RandomEvent {
+        <<abstract>>
+        -double probability
+        #RandomEvent(double)
+        +tryToHappen(Map, List~LivingBeing~) EventOutcome
+        #happen(Map, List~LivingBeing~)* EventOutcome
+        +getProbability() double
+    }
+    class Meteor {
+        +double DEFAULT_PROBABILITY$
+        +Meteor()
+        #happen(Map, List~LivingBeing~) EventOutcome
+    }
+    class Virus {
+        +double DEFAULT_PROBABILITY$
+        +Virus()
+        #happen(Map, List~LivingBeing~) EventOutcome
+    }
+    class EventOutcome {
+        <<record>>
+        -OutcomeKind kind
+        -Tile tile
+        -LivingBeing victim
+        -boolean newObstacle
+        -String description
+        +kind() OutcomeKind
+        +tile() Tile
+        +victim() LivingBeing
+        +newObstacle() boolean
+        +description() String
+        +toString() String
+    }
+    class OutcomeKind["EventOutcome.Kind"] {
+        <<enumeration>>
+        METEOR
+        VIRUS
+    }
+    class HomingStrategy {
+        <<interface>>
+        +planRoute(LivingBeing, Map, Direction[], int)* List~Direction~
+        +getName()* String
+    }
+    class DirectHoming {
+        +planRoute(LivingBeing, Map, Direction[], int) List~Direction~
+        +getName() String
+    }
+    class ShortestPathHoming {
+        -HomingStrategy fallback
+        +planRoute(LivingBeing, Map, Direction[], int) List~Direction~
+        +getName() String
     }
     class SimulationSetup {
         <<utility>>
         -SimulationSetup()
+        +resetWorld()$ void
         +initialize(Map, List~LivingBeing~, int, List~String~)$ int
         -placeMasters(Map)$ void
         -createStudents(Map, List~LivingBeing~, int)$ void
@@ -43,6 +158,8 @@ classDiagram
         -List~MasterEntry~ masters
         +SimulationResults(int)
         +hasWinner() boolean
+        +getScore(House) int
+        +getTotalMessages() int
         +getScoreLines() List~String~
         +getHighestScoringHouses() List~String~
         +getWinningHouses() List~String~
@@ -67,6 +184,7 @@ classDiagram
         -displayEncounters() void
         +displayMovementReportHeader(int) void
         +displayMovementReport(LivingBeing, int, int, int, int, int, int) void
+        +displayRandomEvents(int, List~?~) void
         +displayResult(SimulationResults) void
     }
     class SimulationIntroduction {
@@ -78,6 +196,9 @@ classDiagram
         +int MAX_EXCHANGE$
         +int MAX_STOLEN$
         -List~String~ log$
+        -List~EncounterEvent~ events$
+        -DuelSpell lastSpellA$
+        -DuelSpell lastSpellB$
         -Encounter()
         +meet(LivingBeing, LivingBeing)$ void
         -shareEverything(LivingBeing, LivingBeing)$ void
@@ -85,10 +206,41 @@ classDiagram
         -confront(LivingBeing, LivingBeing)$ void
         -duel(LivingBeing, LivingBeing)$ LivingBeing
         +deliverToMaster(LivingBeing, Master)$ void
+        -event(Type, LivingBeing, LivingBeing, LivingBeing, DuelSpell, DuelSpell)$ EncounterEvent
         -isInAnySafeZone(LivingBeing)$ boolean
         -tag(LivingBeing)$ String
         +getLog()$ List~String~
+        +getEvents()$ List~EncounterEvent~
         +clearLog()$ void
+    }
+    class EncounterEvent {
+        <<record>>
+        -Type type
+        -LivingBeing a
+        -LivingBeing b
+        -LivingBeing winner
+        -DuelSpell spellA
+        -DuelSpell spellB
+        -Tile at
+        -int pathIndex
+        +EncounterEvent(Type, LivingBeing, LivingBeing, LivingBeing, DuelSpell, DuelSpell, Tile, int)
+        +loser() LivingBeing
+        +type() Type
+        +a() LivingBeing
+        +b() LivingBeing
+        +winner() LivingBeing
+        +spellA() DuelSpell
+        +spellB() DuelSpell
+        +at() Tile
+        +pathIndex() int
+    }
+    class EncounterType["EncounterEvent.Type"] {
+        <<enumeration>>
+        UNION
+        EXCHANGE
+        DUEL
+        NO_DUEL_SAFEZONE
+        DELIVERY
     }
     class SpellBook {
         -int INITIAL_CAPACITY$
@@ -120,6 +272,7 @@ classDiagram
         -createSafeZones(int, int) void
         -addSafeZone(SafeZone, Tile) void
         +placeObstacles(double) void
+        +addObstacle(Tile) boolean
         -clearObstacles() void
         -canHoldObstacle(Tile) boolean
         -allSafeZonesConnected() boolean
@@ -200,24 +353,31 @@ classDiagram
         -AgentState state
         -String lastTurnReason
         -int lastTurnTilesMoved
+        -List~Tile~ lastPath
+        -HomingStrategy homingStrategy
+        -Direction[] movementDirections
         #LivingBeing(String)
         +move(Map)* void
         +isAllyOf(LivingBeing)* boolean
         +getHouse()* House
         #getMaster()* Master
         #takeTurn(Map, Direction[], int) void
-        -walk(Map, Direction, int) void
+        -walk(Map, List~Direction~) void
+        -startPath() void
         -stopWalking(String, int) void
         -rest() void
         -isInOwnSafeZone() boolean
         -deliverToMaster() void
         -randomAllowed(Direction[]) Direction
-        -closestAllowed(Direction, Direction[]) Direction
-        -candidates(Direction[]) List~Direction~
+        +candidateDirections(Direction[]) List~Direction~
         -consumeEnergy(int) void
         -recoverEnergy(int) void
         -isTired() boolean
         -becomeObstacle() void
+        +strike() void
+        +getHomingStrategy() HomingStrategy
+        +setHomingStrategy(HomingStrategy) void
+        +previewRouteHome(Map) List~Tile~
         +isActive() boolean
         +getMessages() SpellBook
         +getTile() Tile
@@ -229,8 +389,10 @@ classDiagram
         +getLastDirection() Direction
         +getLastTurnReason() String
         +getLastTurnTilesMoved() int
+        +getLastPath() List~Tile~
         +describe() String
         +getTotalCount()$ int
+        +resetTotalCount(int)$ void
     }
     class OrderOfThePhoenix {
         <<abstract>>
@@ -251,6 +413,7 @@ classDiagram
         +getHouse() House
         #getMaster() Master
         +getCount()$ int
+        +resetCount(int)$ void
     }
     class Hufflepuff {
         -int count$
@@ -261,6 +424,7 @@ classDiagram
         +getHouse() House
         #getMaster() Master
         +getCount()$ int
+        +resetCount(int)$ void
     }
     class Ravenclaw {
         -int count$
@@ -271,6 +435,7 @@ classDiagram
         +getHouse() House
         #getMaster() Master
         +getCount()$ int
+        +resetCount(int)$ void
     }
     class Slytherin {
         -int count$
@@ -281,12 +446,15 @@ classDiagram
         +getHouse() House
         #getMaster() Master
         +getCount()$ int
+        +resetCount(int)$ void
     }
     class Master {
         <<interface>>
         +getHouse()* House
         +getMessages()* SpellBook
+        +setTile(Tile)* void
         +collectMessages(LivingBeing) void
+        +resetForNewGame() void
         +getScore() int
         +hasAllMessages(int) boolean
     }
@@ -381,14 +549,35 @@ classDiagram
     Master <|.. MasterRavenclaw
     Master <|.. MasterSlytherin
     Main ..> Simulation : creates and runs
+    Main ..> SimulationStatistics : runs with --stats
+    SimulationStatistics ..> Simulation : plays many games of
+    SimulationStatistics *-- Summary : one per strategy
+    SimulationStatistics ..> HomingStrategy : compares
+    SimulationStatistics ..> RandomGenerator : seeds
+    Simulation "1" *-- "2" RandomEvent : randomEvents
+    RandomEvent <|-- Meteor
+    RandomEvent <|-- Virus
+    RandomEvent ..> RandomGenerator : draws its chance with
+    Meteor ..> Map : adds obstacles to
+    RandomEvent ..> LivingBeing : strikes
+    RandomEvent ..> EventOutcome : returns
+    EventOutcome --> "1" OutcomeKind : kind
+    Simulation "1" o-- "*" EventOutcome : lastRandomEvents
+    HomingStrategy <|.. DirectHoming
+    HomingStrategy <|.. ShortestPathHoming
+    ShortestPathHoming "1" *-- "1" DirectHoming : fallback
+    LivingBeing "*" --> "1" HomingStrategy : homingStrategy
+    HomingStrategy ..> Map : plans on
     Simulation "1" *-- "1" Map : map
     Simulation "1" o-- "4..*" LivingBeing : mobileBeings
+    Simulation "1" --> "0..*" LivingBeing : lastActingOrder
     Simulation "1" *-- "1" SimulationResults : results
     Simulation "1" *-- "1" SimulationPrinter : printer
     Simulation "1" *-- "1" SimulationIntroduction : introduction
-    Simulation ..> SimulationSetup : initializes with
+    Simulation ..> SimulationSetup : resets and initializes with
     Simulation ..> Encounter : clears the log of
     Simulation ..> RandomGenerator : shuffles with
+    SimulationSetup ..> Master : resets the four singletons
     SimulationSetup ..> Map : places beings on
     SimulationSetup ..> LivingBeing : creates
     SimulationSetup ..> RandomGenerator : shuffles with
@@ -398,12 +587,18 @@ classDiagram
     SimulationPrinter ..> SimulationResults : displays
     SimulationPrinter ..> Map : renders
     SimulationPrinter ..> LivingBeing : describes and counts
+    Encounter "1" *-- "0..*" EncounterEvent : events
+    EncounterEvent --> "1" EncounterType : type
+    EncounterEvent --> "1..3" LivingBeing : a, b, winner
+    EncounterEvent --> "0..2" DuelSpell : spellA, spellB
+    EncounterEvent --> "0..1" Tile : at
     Map "1" *-- "*" Tile : tiles
     Map "1" *-- "4" SafeZone : safeZones
     Map ..> RandomGenerator : places obstacles with
     Tile "*" --> "0..1" SafeZone : part of
     Tile "1" --> "0..1" LivingBeing : occupant
     LivingBeing "0..1" --> "1" Tile : tile
+    LivingBeing "1" --> "0..*" Tile : lastPath
     LivingBeing "1" *-- "1" SpellBook : messages
     LivingBeing --> "1" AgentState : state
     LivingBeing --> "0..1" Direction : lastDirection
@@ -422,154 +617,599 @@ classDiagram
     Slytherin ..> Direction : bishop, diagonals only, 1-5 tiles
 ```
 
+## Class diagram: Swing window
+
+Classes of the `gui` package, which draws the simulation in a window. The window only reads the model: it calls `Simulation.step()` and then animates what happened, using `getLastActingOrder()`, `LivingBeing.getLastPath()` and `Encounter.getEvents()`. Except for `GameWindow` and `GameController`, the members are package-private (`~`) because the classes are only used inside the package.
+
+The buttons use the **Observer** pattern: `ControlPanel` knows only the `ControlPanel.Listener` interface, and `GameController` implements it to react to "New game", "Step" and "Play / Pause".
+
+```mermaid
+classDiagram
+    %% Hogwarts simulation - UML class diagram of the Swing window
+    class JFrame {
+        <<Swing>>
+    }
+    class JPanel {
+        <<Swing>>
+    }
+    class OutputStream {
+        <<java.io>>
+    }
+    class GameWindow {
+        -long serialVersionUID$
+        -String TITLE$
+        -GameWindow(Sprites)
+        +open()$ void
+        -reportMissing(List~String~)$ void
+    }
+    class GameController {
+        -int FRAME_MS$
+        -int MAP_SIZE$
+        -Component parent
+        -MapPanel mapPanel
+        -StatusPanel statusPanel
+        -LogPanel logPanel
+        -Timer timer
+        -ControlPanel controlPanel
+        -Simulation simulation
+        -Scene scene
+        -StepAnimator animator
+        -long lastTickNanos
+        -boolean animating
+        -boolean playing
+        -boolean finished
+        ~GameController(Component, MapPanel, StatusPanel, LogPanel)
+        ~setControlPanel(ControlPanel) void
+        +onNewGame() void
+        +onStep() void
+        +onPlayPause() void
+        -step() void
+        -tick() void
+        -endOfStep() void
+        -endOfGame() void
+        -describeOutcome(SimulationResults)$ String
+        -refreshControls() void
+        -readSeed() Long
+    }
+    class ControlPanel {
+        -long serialVersionUID$
+        -JButton newGame
+        -JButton step
+        -JButton play
+        -JSlider speed
+        -JLabel speedLabel
+        -JSpinner students
+        -JSpinner maxSteps
+        -JTextField seed
+        -JComboBox~String~ homing
+        -JCheckBox events
+        ~ControlPanel(Listener)
+        ~setState(boolean, boolean, boolean) void
+        ~getSpeed() double
+        ~getStudentsPerHouse() int
+        ~getMaxSteps() int
+        ~getSeedText() String
+        ~getHomingStrategy() HomingStrategy
+        ~getHomingLabel() String
+        ~isRandomEventsEnabled() boolean
+    }
+    class Listener["ControlPanel.Listener"] {
+        <<interface>>
+        +onNewGame()* void
+        +onStep()* void
+        +onPlayPause()* void
+    }
+    class MapPanel {
+        -long serialVersionUID$
+        -int PADDING$
+        -double TOP_ROOM$
+        -Color BACKGROUND$
+        -Sprites sprites
+        -Scene scene
+        -int tileSize
+        -int originX
+        -int originY
+        ~MapPanel(Sprites, Scene)
+        ~setScene(Scene) void
+        #paintComponent(Graphics) void
+        -drawTerrain(Graphics2D, Map) void
+        -drawZones(Graphics2D, Map) void
+        -drawObstacles(Graphics2D, Map) void
+        -drawRoutesHome(Graphics2D, Map) void
+        -paintRock(Graphics2D, int, int, int) void
+        -collectFigures(Map) List~Figure~
+        -drawFigures(Graphics2D, Map) void
+        -drawFigure(Graphics2D, Figure, double, double) void
+        -currentFrame(LivingBeing, BeingView) BufferedImage
+        -paintFallbackCircle(Graphics2D, int, int, Color) void
+        -paintEnergyBar(Graphics2D, LivingBeing, int, int) void
+        -paintMessageCount(Graphics2D, int, int, int) void
+        ~paintBadge(Graphics2D, String, Color, Color, Color, int, int, int)$ void
+        ~paintEnvelope(Graphics2D, int, int, int)$ void
+        -drawEffects(Graphics2D) void
+        -paintMeteor(Graphics2D, int, int) void
+        -paintVirus(Graphics2D, int, int, double) void
+        -paintBubble(Graphics2D, String, int, int) void
+        +getToolTipText(MouseEvent) String
+    }
+    class Figure["MapPanel.Figure"] {
+        <<record>>
+        -LivingBeing being
+        -BeingView view
+        -double y
+        -Figure(LivingBeing, BeingView, double)
+        +being() LivingBeing
+        +view() BeingView
+        +y() double
+    }
+    class LegendPanel {
+        -long serialVersionUID$
+        -int ICON$
+        -Sprites sprites
+        ~LegendPanel(Sprites)
+        #paintComponent(Graphics) void
+        -text(Graphics2D, String, int, int) int
+    }
+    class StatusPanel {
+        -long serialVersionUID$
+        -JLabel stepLabel
+        -EnumMap~House, JLabel~ scoreLabels
+        -JLabel resultLabel
+        -JLabel bonusLabel
+        -JLabel eventLabel
+        -String lastEvent
+        ~StatusPanel()
+        ~update(Simulation) void
+        ~setResult(String) void
+    }
+    class LogPanel {
+        -long serialVersionUID$
+        -int MAX_CHARS$
+        -int KEEP_CHARS$
+        -JTextArea area
+        -JCheckBox showMap
+        ~LogPanel()
+        ~append(String) void
+        ~appendHighlighted(String) void
+        ~clear() void
+        -appendNow(String, boolean) void
+        -trim() void
+        -isMapLine(String) boolean
+    }
+    class ConsoleCapture {
+        -PrintStream original
+        -Consumer~String~ listener
+        -ByteArrayOutputStream line
+        -ConsoleCapture(PrintStream, Consumer~String~)
+        ~install(Consumer~String~)$ void
+        +write(int) void
+        +flush() void
+        -sendLine() void
+    }
+    class Scene {
+        -Simulation simulation
+        -IdentityHashMap~LivingBeing, BeingView~ views
+        -List~BeingView~ viewList
+        -List~Effect~ effects
+        -Set~Tile~ hiddenObstacles
+        -boolean showingRoutes
+        ~Scene(Simulation)
+        ~snapToModel() void
+        ~getSimulation() Simulation
+        ~viewOf(LivingBeing) BeingView
+        ~getViews() List~BeingView~
+        ~getEffects() List~Effect~
+        ~getHiddenObstacles() Set~Tile~
+        ~isShowingRoutes() boolean
+        ~setShowingRoutes(boolean) void
+    }
+    class BeingView {
+        -LivingBeing being
+        -double x
+        -double y
+        -Facing facing
+        -Pose pose
+        -double poseTime
+        -boolean petrified
+        ~BeingView(LivingBeing)
+        ~snapToModel() void
+        ~faceLastDirection() void
+        ~play(Pose) void
+        ~getBeing() LivingBeing
+        ~getX() double
+        ~getY() double
+        ~setPosition(double, double) void
+        ~getFacing() Facing
+        ~setFacing(Facing) void
+        ~getPose() Pose
+        ~getPoseTime() double
+        ~setPoseTime(double) void
+        ~isPetrified() boolean
+        ~setPetrified(boolean) void
+    }
+    class Pose["BeingView.Pose"] {
+        <<enumeration>>
+        IDLE
+        WALK
+        CAST
+        HURT
+    }
+    class Effect {
+        -Kind kind
+        -double fromX
+        -double fromY
+        -double toX
+        -double toY
+        -String text
+        -Color color
+        -double progress
+        -Effect(Kind, double, double, double, double, String, Color)
+        ~envelope(double, double, double, double)$ Effect
+        ~flash(double, double, Color)$ Effect
+        ~bubble(double, double, String)$ Effect
+        ~meteor(double, double)$ Effect
+        ~virus(double, double)$ Effect
+        ~getKind() Kind
+        ~getX() double
+        ~getY() double
+        ~getText() String
+        ~getColor() Color
+        ~getProgress() double
+        ~setProgress(double) void
+    }
+    class Kind["Effect.Kind"] {
+        <<enumeration>>
+        ENVELOPE
+        FLASH
+        BUBBLE
+        METEOR
+        VIRUS
+    }
+    class StepAnimator {
+        -double TILE_MS$
+        -double WALK_FRAME_MS$
+        -double ACTION_FRAME_MS$
+        -double CAST_MS$
+        -double HURT_MS$
+        -double LINK_MS$
+        -double BUBBLE_MS$
+        -double FALL_MS$
+        -double IMPACT_MS$
+        -Scene scene
+        -Deque~Stage~ stages
+        -double elapsed
+        -boolean started
+        ~StepAnimator(Scene)
+        ~start() void
+        -planWalk(BeingView, List~Tile~) void
+        -planEvent(EncounterEvent) void
+        -planUnion(EncounterEvent) void
+        -planExchange(EncounterEvent) void
+        -planDelivery(EncounterEvent) void
+        -planBubble(EncounterEvent) void
+        -planDuel(EncounterEvent) void
+        -planPetrification(BeingView) void
+        -planRandomEvent(EventOutcome) void
+        -effectStage(double, Supplier~List~Effect~~) Stage
+        -centreOf(LivingBeing) double[]
+        -play(BeingView, Pose)$ void
+        -time(BeingView, double)$ void
+        -idle(BeingView)$ void
+        -spellName(DuelSpell)$ String
+        ~isDone() boolean
+        ~tick(double) void
+        ~walkFrameMillis()$ double
+        ~actionFrameMillis()$ double
+    }
+    class Stage["StepAnimator.Stage"] {
+        <<record>>
+        -double duration
+        -Runnable onStart
+        -DoubleConsumer onProgress
+        -Runnable onEnd
+        -Stage(double, Runnable, DoubleConsumer, Runnable)
+        +duration() double
+        +onStart() Runnable
+        +onProgress() DoubleConsumer
+        +onEnd() Runnable
+    }
+    class Sprites {
+        ~int FRAME$
+        -Anchor DEFAULT_ANCHOR$
+        -HashMap~String, BufferedImage[]~ strips
+        -HashMap~String, BufferedImage~ statues
+        -HashMap~String, Anchor~ anchors
+        -List~String~ missing
+        -List~String~ searched
+        -Path assetsDir
+        -BufferedImage grass
+        -BufferedImage stone
+        -BufferedImage rock
+        -Sprites()
+        ~load()$ Sprites
+        -findAssetsDir() Path
+        -readTile(String) BufferedImage
+        -readStrip(House, boolean, Clip) BufferedImage[]
+        -readImage(Path) BufferedImage
+        ~frames(House, boolean, Clip) BufferedImage[]
+        ~anchor(House, boolean) Anchor
+        ~statue(House) BufferedImage
+        ~grass() BufferedImage
+        ~stone() BufferedImage
+        ~rock() BufferedImage
+        ~getMissing() List~String~
+        -key(House, boolean, Clip)$ String
+        -measureAnchor(House, boolean) Anchor
+        -visibleBox(BufferedImage)$ int[]
+        -trim(BufferedImage)$ BufferedImage
+        -toGrey(BufferedImage)$ BufferedImage
+    }
+    class Anchor["Sprites.Anchor"] {
+        <<record>>
+        -int centerX
+        -int feetY
+        ~Anchor(int, int)
+        +centerX() int
+        +feetY() int
+    }
+    class Clip["Sprites.Clip"] {
+        <<enumeration>>
+        WALK_DOWN
+        WALK_UP
+        WALK_LEFT
+        WALK_RIGHT
+        CAST
+        HURT
+        -String suffix
+        -Clip(String)
+        ~walk(Facing)$ Clip
+    }
+    class Facing {
+        <<enumeration>>
+        DOWN
+        UP
+        LEFT
+        RIGHT
+        ~of(Direction)$ Facing
+        ~between(Tile, Tile)$ Facing
+        -of(int, int)$ Facing
+    }
+    class HouseColors {
+        <<utility>>
+        -Color GRYFFINDOR$
+        -Color HUFFLEPUFF$
+        -Color RAVENCLAW$
+        -Color SLYTHERIN$
+        -HouseColors()
+        ~of(House)$ Color
+        ~textOn(House)$ Color
+        ~nameOf(House)$ String
+    }
+    class Simulation {
+        <<model>>
+    }
+    class Encounter {
+        <<model>>
+    }
+    class EncounterEvent {
+        <<model>>
+    }
+    class LivingBeing {
+        <<model>>
+    }
+    class RandomGenerator {
+        <<model>>
+    }
+    class HomingStrategy {
+        <<model>>
+    }
+    class EventOutcome {
+        <<model>>
+    }
+    JFrame <|-- GameWindow
+    ControlPanel ..> HomingStrategy : creates the chosen
+    JPanel <|-- ControlPanel
+    JPanel <|-- MapPanel
+    JPanel <|-- LegendPanel
+    JPanel <|-- StatusPanel
+    JPanel <|-- LogPanel
+    OutputStream <|-- ConsoleCapture
+    Listener <|.. GameController
+    GameWindow *-- "1" ControlPanel
+    GameWindow *-- "1" MapPanel
+    GameWindow *-- "1" LegendPanel
+    GameWindow *-- "1" StatusPanel
+    GameWindow *-- "1" LogPanel
+    GameWindow *-- "1" GameController
+    GameWindow ..> ConsoleCapture : redirects System.out with
+    GameWindow ..> Sprites : loads
+    ControlPanel "1" --> "1" Listener : notifies
+    GameController "1" --> "1" Simulation : simulation
+    GameController "1" --> "1" Scene : scene
+    GameController "1" --> "0..1" StepAnimator : animator
+    GameController --> MapPanel
+    GameController --> StatusPanel
+    GameController --> LogPanel
+    GameController --> ControlPanel
+    GameController ..> RandomGenerator : sets the seed of
+    ConsoleCapture ..> LogPanel : sends lines to
+    MapPanel "1" --> "1" Scene : scene
+    MapPanel "1" --> "1" Sprites : sprites
+    MapPanel ..> Figure : sorts by depth
+    MapPanel ..> HouseColors
+    LegendPanel --> "1" Sprites : sprites
+    StatusPanel ..> Simulation : reads scores of
+    StatusPanel ..> HouseColors
+    Scene "1" --> "1" Simulation : simulation
+    Scene "1" *-- "*" BeingView : views
+    Scene "1" *-- "*" Effect : effects
+    BeingView "1" --> "1" LivingBeing : being
+    BeingView --> "1" Facing : facing
+    BeingView --> "1" Pose : pose
+    Effect --> "1" Kind : kind
+    StepAnimator "1" --> "1" Scene : scene
+    StepAnimator "1" *-- "*" Stage : stages
+    StepAnimator ..> Encounter : reads the events of
+    StepAnimator ..> EncounterEvent : animates
+    StepAnimator ..> Effect : creates
+    StepAnimator ..> EventOutcome : animates
+    MapPanel ..> LivingBeing : draws the way home of
+    Sprites *-- "*" Anchor : anchors
+    Sprites ..> Clip
+    Clip ..> Facing
+```
+
 ## State diagram
 
-Life cycle of a mobile agent, based on its energy points (EP).
+Life cycle of a mobile student, as coded in `LivingBeing.takeTurn()` and `walk()`. The states are the values of the `AgentState` enumeration. Masters never change state: their `move()` does nothing.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> ACTIVE : agentCreated
-    state ACTIVE {
-        [*] --> Moving
-        Moving --> Moving : move [EP >= 20] / randomMovement
-        Moving --> ReturningToSafeZone : move [EP < 20] / moveTowardSafeZone
-        ReturningToSafeZone --> Moving : energyRecovered [EP >= 20]
-        ReturningToSafeZone --> RecoveringEnergy : enterSafeZone
-        RecoveringEnergy --> RecoveringEnergy : recoverEnergy / recoverEP (+25, max 100)
-        RecoveringEnergy --> Moving : leaveSafeZone
-        Moving --> Moving : encounter / exchangeMessages
-        ReturningToSafeZone --> ReturningToSafeZone : encounter / exchangeMessages
-        Moving --> EXHAUSTED : energyConsumed [EP == 0] / loseMessages
-        ReturningToSafeZone --> EXHAUSTED : energyConsumed [EP == 0] / loseMessages
-        note right of Moving
-            Movement costs 1 EP per tile.
-            Safe-zone threshold: 20 EP.
-        end note
-        note right of RecoveringEnergy
-            Recovery: +25 EP per action.
-            Maximum EP: 100.
-            EP cannot exceed 100.
-        end note
-    }
-    EXHAUSTED --> OBSTACLE : becomeObstacle
-    OBSTACLE --> [*]
+    [*] --> RESTING : created in its own SafeZone (EP = 100)
+
+    RESTING --> RESTING : move [EP < 100] / EP += 25
+    RESTING --> EXPLORING : move [EP == 100]
+
+    EXPLORING --> EXPLORING : move [EP >= 20] / random direction, -1 EP per tile outside own SafeZone
+    EXPLORING --> GOING_HOME : move [EP < 20] / direction toward own SafeZone
+    EXPLORING --> RESTING : move [in own SafeZone and EP < 100] / deliverToMaster, EP += 25
+
+    GOING_HOME --> GOING_HOME : move [not in own SafeZone] / direction toward own SafeZone, stop on entering it
+    GOING_HOME --> RESTING : move [in own SafeZone] / deliverToMaster, EP += 25
+
+    EXPLORING --> PETRIFIED : energyConsumed [EP == 0] / becomeObstacle, lose all messages
+    GOING_HOME --> PETRIFIED : energyConsumed [EP == 0] / becomeObstacle, lose all messages
+    EXPLORING --> PETRIFIED : meteorite or virus / strike
+    GOING_HOME --> PETRIFIED : meteorite or virus / strike
+
+    PETRIFIED --> [*]
+
+    note right of EXPLORING
+        Path blocked (edge, obstacle, Master, other SafeZone):
+        stop and lose 1 EP per tile left to walk.
+        Next tile holds an active student:
+        stop, Encounter.meet() (no EP lost), same state.
+    end note
+    note left of RESTING
+        In its own SafeZone, the student first
+        hands its messages to its Master
+        (deliverToMaster), then rests (+25 EP,
+        max 100) or leaves once EP is full.
+    end note
+    note right of PETRIFIED
+        The student stays on its tile as an obstacle
+        until the end of the game.
+    end note
 ```
 
 [View as an image](images/state-diagram.png)
 
 ## Activity diagram
 
-Flow of a simulation, from initialization to the final result.
+Flow of a simulation, from initialization to the final result, as coded in `Simulation` (constructor, `run()`, `step()`, `finish()`) and `LivingBeing.walk()`.
 
 ```mermaid
 flowchart TD
     %% =========================================================
-    %% START / INITIALIZATION
+    %% START / INITIALIZATION (Simulation constructor)
     %% =========================================================
     START((Start))
-    INIT["Initialize simulation"]
-    INIT_MAP["Initialize map"]
-    GENERATE_OBSTACLES["Generate random obstacles"]
-    INIT_SAFEZONES["Initialize four SafeZones"]
-    INIT_MASTERS["Initialize four Masters"]
-    INIT_AGENTS["Initialize mobile agents"]
-    INIT_MESSAGES["Initialize initial messages"]
-    INIT_ALLIANCES["Initialize two alliances"]
-    START_SIM["Start simulation"]
+    RESET["Reset the four Master singletons and the instance counters"]
+    INIT_MAP["Create the map and its four SafeZones"]
+    GENERATE_OBSTACLES["Place random obstacles (about 10% of the field)"]
+    INIT_MASTERS["Place each Master on its SafeZone corner"]
+    INIT_AGENTS["Create the students in their own SafeZone"]
+    INIT_MESSAGES["Distribute the initial messages to the students"]
+    DISPLAY_INIT["Display introduction, instance counts and initial map"]
     %% =========================================================
-    %% MAIN SIMULATION LOOP
+    %% MAIN SIMULATION LOOP (run / step)
     %% =========================================================
-    SHUFFLE["Shuffle mobile agents"]
-    SELECT_AGENT["Select next mobile agent"]
-    MORE_AGENTS{"Another agent to process?"}
-    ACTIVE{"Agent is still active?"}
+    END_CONDITION{"isFinished()?"}
+    INCREMENT_STEP["currentStep++"]
+    SHUFFLE["Shuffle the mobile students (RandomGenerator)"]
+    MORE_AGENTS{"Another student in the shuffled list?"}
+    ACTIVE{"Student is active (not petrified)?"}
+    MOVE["Call polymorphic move(map): house rule draws 1..max tiles; random direction, or HomingStrategy route if EP < 20"]
+    RANDOM_EVENTS["Random events: maybe a meteorite (5%) and a virus (1%)"]
     %% =========================================================
-    %% MOVEMENT
+    %% WALK, TILE BY TILE (LivingBeing.walk)
     %% =========================================================
-    MOVE["Call polymorphic move"]
-    APPLY_MOVEMENT["Apply movement and energy effects immediately"]
-    %% =========================================================
-    %% ENCOUNTER
-    %% =========================================================
-    ENCOUNTER{"Encounter occurred during path?"}
-    SAME_POPULATION{"Same population?"}
-    UNION_MESSAGES["Union knowledge of both agents"]
+    MORE_TILES{"Another tile to walk?"}
+    NEXT_BLOCKED{"Next tile blocked? (edge, obstacle, Master, other SafeZone)"}
+    LOSE_REMAINING["Stop and lose 1 EP per tile left (outside own SafeZone)"]
+    NEXT_OCCUPIED{"Next tile holds an active student?"}
+    SAME_POPULATION{"Same house?"}
+    UNION_MESSAGES["Union of both message sets"]
+    IN_SAFEZONE{"Either one in a SafeZone?"}
     SAME_ALLIANCE{"Same alliance?"}
-    EXCHANGE_MESSAGES["Exchange a random number of messages"]
-    CONFRONT["Confrontation: winner receives a random number of messages"]
+    EXCHANGE_MESSAGES["Each copies 1 to 3 random messages from the other"]
+    NO_DUEL["No duel"]
+    CONFRONT["Duel: winner takes 1 to 3 messages from the loser"]
+    STEP_ON["Move one tile"]
+    IN_OWN_ZONE{"Inside own SafeZone?"}
+    DELIVER["Master copies the student's messages"]
+    SPEND_EP["-1 EP"]
+    EP_ZERO{"EP == 0?"}
+    PETRIFY["Become an obstacle and lose all messages"]
+    DISPLAY_STEP["Display movements, map, scores and encounters of the step"]
     %% =========================================================
-    %% MASTER MESSAGE TRANSFER
+    %% END OF THE GAME
     %% =========================================================
-    NEAR_MASTER{"Close enough to own Master?"}
-    TRANSFER_MESSAGES["Transfer agent messages to own Master"]
-    NEXT_AGENT["Continue with next agent"]
-    %% =========================================================
-    %% END OF TIME STEP
-    %% =========================================================
-    INCREMENT_STEP["Increment currentStep"]
-    END_CONDITION{"End condition reached?"}
-    ALL_MESSAGES["A Master has collected all distinct initial messages"]
-    MAX_STEPS["Maximum number of steps reached"]
-    DETERMINE_WINNER["Determine winning group or draw"]
-    DISPLAY_RESULT["Display final simulation result"]
+    DETERMINE_WINNER["Determine the winning house or a draw"]
+    DISPLAY_RESULT["Display final result and encounter history"]
     END((End))
     %% =========================================================
     %% INITIALIZATION FLOW
     %% =========================================================
-    START --> INIT
-    INIT --> INIT_MAP
-    INIT_MAP --> GENERATE_OBSTACLES
-    GENERATE_OBSTACLES --> INIT_SAFEZONES
-    INIT_SAFEZONES --> INIT_MASTERS
-    INIT_MASTERS --> INIT_AGENTS
-    INIT_AGENTS --> INIT_MESSAGES
-    INIT_MESSAGES --> INIT_ALLIANCES
-    INIT_ALLIANCES --> START_SIM
+    START --> RESET --> INIT_MAP --> GENERATE_OBSTACLES --> INIT_MASTERS
+    INIT_MASTERS --> INIT_AGENTS --> INIT_MESSAGES --> DISPLAY_INIT --> END_CONDITION
     %% =========================================================
-    %% MAIN SIMULATION LOOP
+    %% STEP LOOP
     %% =========================================================
-    START_SIM --> SHUFFLE
-    SHUFFLE --> SELECT_AGENT
-    SELECT_AGENT --> MORE_AGENTS
+    END_CONDITION -->|"[no]"| INCREMENT_STEP
+    END_CONDITION -->|"[a Master holds every message or currentStep >= maxSteps]"| DETERMINE_WINNER
+    INCREMENT_STEP --> SHUFFLE --> MORE_AGENTS
     MORE_AGENTS -->|"[yes]"| ACTIVE
-    MORE_AGENTS -->|"[no]"| INCREMENT_STEP
-    %% =========================================================
-    %% AGENT PROCESSING
-    %% =========================================================
+    MORE_AGENTS -->|"[no]"| RANDOM_EVENTS
+    RANDOM_EVENTS --> DISPLAY_STEP
+    DISPLAY_STEP --> END_CONDITION
+    ACTIVE -->|"[no]"| MORE_AGENTS
     ACTIVE -->|"[yes]"| MOVE
-    ACTIVE -->|"[no]"| NEXT_AGENT
-    MOVE --> APPLY_MOVEMENT
-    APPLY_MOVEMENT --> ENCOUNTER
+    MOVE --> MORE_TILES
     %% =========================================================
-    %% ENCOUNTER LOGIC
+    %% WALK
     %% =========================================================
-    ENCOUNTER -->|"[yes]"| SAME_POPULATION
-    ENCOUNTER -->|"[no]"| NEAR_MASTER
+    MORE_TILES -->|"[no]"| MORE_AGENTS
+    MORE_TILES -->|"[yes]"| NEXT_BLOCKED
+    NEXT_BLOCKED -->|"[yes]"| LOSE_REMAINING
+    LOSE_REMAINING --> EP_ZERO
+    NEXT_BLOCKED -->|"[no]"| NEXT_OCCUPIED
+    NEXT_OCCUPIED -->|"[yes]"| SAME_POPULATION
+    NEXT_OCCUPIED -->|"[no]"| STEP_ON
     SAME_POPULATION -->|"[yes]"| UNION_MESSAGES
     SAME_POPULATION -->|"[no]"| SAME_ALLIANCE
-    UNION_MESSAGES --> NEAR_MASTER
     SAME_ALLIANCE -->|"[yes]"| EXCHANGE_MESSAGES
-    SAME_ALLIANCE -->|"[no]"| CONFRONT
-    EXCHANGE_MESSAGES --> NEAR_MASTER
-    CONFRONT --> NEAR_MASTER
+    SAME_ALLIANCE -->|"[no]"| IN_SAFEZONE
+    IN_SAFEZONE -->|"[yes]"| NO_DUEL
+    IN_SAFEZONE -->|"[no]"| CONFRONT
+    UNION_MESSAGES --> MORE_AGENTS
+    EXCHANGE_MESSAGES --> MORE_AGENTS
+    NO_DUEL --> MORE_AGENTS
+    CONFRONT --> MORE_AGENTS
+    STEP_ON --> IN_OWN_ZONE
+    IN_OWN_ZONE -->|"[yes]"| DELIVER
+    DELIVER -->|"[going home: stop here]"| MORE_AGENTS
+    DELIVER -->|"[otherwise]"| MORE_TILES
+    IN_OWN_ZONE -->|"[no]"| SPEND_EP
+    SPEND_EP --> EP_ZERO
+    EP_ZERO -->|"[yes]"| PETRIFY
+    EP_ZERO -->|"[no, after a step]"| MORE_TILES
+    EP_ZERO -->|"[no, after a stop]"| MORE_AGENTS
+    PETRIFY --> MORE_AGENTS
     %% =========================================================
-    %% MASTER TRANSFER
+    %% END
     %% =========================================================
-    NEAR_MASTER -->|"[yes]"| TRANSFER_MESSAGES
-    NEAR_MASTER -->|"[no]"| NEXT_AGENT
-    TRANSFER_MESSAGES --> NEXT_AGENT
-    NEXT_AGENT --> SELECT_AGENT
-    %% =========================================================
-    %% END OF TIME STEP
-    %% =========================================================
-    INCREMENT_STEP --> END_CONDITION
-    END_CONDITION -->|"[Master has all distinct messages]"| ALL_MESSAGES
-    END_CONDITION -->|"[currentStep >= maxSteps]"| MAX_STEPS
-    END_CONDITION -->|"[otherwise]"| SHUFFLE
-    ALL_MESSAGES --> DETERMINE_WINNER
-    MAX_STEPS --> DETERMINE_WINNER
-    DETERMINE_WINNER --> DISPLAY_RESULT
-    DISPLAY_RESULT --> END
+    DETERMINE_WINNER --> DISPLAY_RESULT --> END
 ```
 
 [View as an image](images/activity-diagram.png)
