@@ -164,6 +164,27 @@ public class Map {
         clearObstacles();
     }
 
+    /**
+     * Adds one obstacle during the game (bonus: random events such as a
+     * meteorite). The obstacle stays until the end of the simulation.
+     * It is refused if the tile cannot hold an obstacle (occupied, in or next
+     * to a SafeZone) or if it would cut a SafeZone off from the open field.
+     *
+     * @param tile the tile that receives the obstacle
+     * @return true if the obstacle was added
+     */
+    public boolean addObstacle(Tile tile) {
+        if (tile == null || !canHoldObstacle(tile)) {
+            return false;
+        }
+        tile.setObstacle(true);
+        if (!allSafeZonesConnected()) {
+            tile.setObstacle(false);
+            return false;
+        }
+        return true;
+    }
+
     private void clearObstacles() {
         for (Tile[] row : tiles) {
             for (Tile tile : row) {

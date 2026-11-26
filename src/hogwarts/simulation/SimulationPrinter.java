@@ -85,9 +85,28 @@ public final class SimulationPrinter {
             return;
         }
 
-        for (String event : events) {
+        for (Object event : events) {
             System.out.println("  " + event);
             encounterHistory.add("Step " + step + ": " + event);
+        }
+    }
+
+    /**
+     * Displays what the random events (meteorites, viruses) did at this
+     * step and adds it to the history (bonus).
+     *
+     * @param step   the step number
+     * @param events the descriptions of the events of this step
+     */
+    public void displayRandomEvents(int step, List<?> events) {
+        System.out.println("Random events:");
+        if (events.isEmpty()) {
+            System.out.println("  None.");
+            return;
+        }
+        for (Object event : events) {
+            System.out.println("  " + event);
+            encounterHistory.add("Step " + step + ": [event] " + event);
         }
     }
 
