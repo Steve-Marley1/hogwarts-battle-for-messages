@@ -1168,44 +1168,35 @@ classDiagram
 
 ## State diagram
 
-Life cycle of a mobile student, as coded in `LivingBeing.takeTurn()` and `walk()`. The states are the values of the `AgentState` enumeration. Masters never change state: their `move()` does nothing.
+Life cycle of a mobile student, as coded in `LivingBeing.takeTurn()` and `walk()`. The substates of `ACTIVE` are the values of the `AgentState` enumeration. Labels follow the UML notation `event [guard] / action`. Masters never change state: their `move()` does nothing.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> RESTING : created in its own SafeZone (EP = 100)
-
-    RESTING --> RESTING : move [EP < 100] / EP += 25
-    RESTING --> EXPLORING : move [EP == 100]
-
-    EXPLORING --> EXPLORING : move [EP >= 20] / random direction, -1 EP per tile outside own SafeZone
-    EXPLORING --> GOING_HOME : move [EP < 20] / direction toward own SafeZone
-    EXPLORING --> RESTING : move [in own SafeZone and EP < 100] / deliverToMaster, EP += 25
-
-    GOING_HOME --> GOING_HOME : move [not in own SafeZone] / direction toward own SafeZone, stop on entering it
-    GOING_HOME --> RESTING : move [in own SafeZone] / deliverToMaster, EP += 25
-
-    EXPLORING --> PETRIFIED : energyConsumed [EP == 0] / becomeObstacle, lose all messages
-    GOING_HOME --> PETRIFIED : energyConsumed [EP == 0] / becomeObstacle, lose all messages
-    EXPLORING --> PETRIFIED : meteorite or virus / strike
-    GOING_HOME --> PETRIFIED : meteorite or virus / strike
-
-    PETRIFIED --> [*]
-
+    [*] --> ACTIVE : studentCreated (EP = 100)
+    state ACTIVE {
+        [*] --> RESTING
+        RESTING --> RESTING : move [EP < 100] / recoverEP (+25, max 100)
+        RESTING --> EXPLORING : move [EP == 100]
+        EXPLORING --> EXPLORING : move [EP >= 20] / randomMovement
+        EXPLORING --> EXPLORING : encounter / exchangeMessages
+        EXPLORING --> GOING_HOME : move [EP < 20] / planRouteHome
+        GOING_HOME --> GOING_HOME : move [outside own SafeZone] / followRoute
+        GOING_HOME --> GOING_HOME : encounter / exchangeMessages
+        GOING_HOME --> RESTING : enterOwnSafeZone / deliverToMaster
+        EXPLORING --> RESTING : enterOwnSafeZone [EP < 100] / deliverToMaster
+    }
+    ACTIVE --> PETRIFIED : energyConsumed [EP == 0] / loseMessages
+    ACTIVE --> PETRIFIED : struckByMeteorOrVirus [outside SafeZone] / loseMessages
+    PETRIFIED --> [*] : becomeObstacle
+    note right of RESTING
+        Recovery: +25 EP per turn.
+        Maximum EP: 100.
+        Messages copied to the Master.
+    end note
     note right of EXPLORING
-        Path blocked (edge, obstacle, Master, other SafeZone):
-        stop and lose 1 EP per tile left to walk.
-        Next tile holds an active student:
-        stop, Encounter.meet() (no EP lost), same state.
-    end note
-    note left of RESTING
-        In its own SafeZone, the student first
-        hands its messages to its Master
-        (deliverToMaster), then rests (+25 EP,
-        max 100) or leaves once EP is full.
-    end note
-    note right of PETRIFIED
-        The student stays on its tile as an obstacle
-        until the end of the game.
+        Movement costs 1 EP per tile.
+        Threshold for going home: 20 EP.
+        Stairs: change floor in the same step.
     end note
 ```
 
@@ -1213,7 +1204,7 @@ stateDiagram-v2
 
 ## Activity diagram
 
-Flow of a simulation, from initialization to the final result, as coded in `Simulation` (constructor, `run()`, `step()`, `finish()`) and `LivingBeing.walk()`.
+Flow of a simulation, from initialization to the final result, as coded in `Simulation` (constructor, `run()`, `step()`, `finish()`) and `LivingBeing.takeTurn()`. Decisions are diamonds with guards in brackets, and the merge node "Continue with next student" closes the loop over the students.
 
 ```mermaid
 flowchart TD
@@ -1221,107 +1212,134 @@ flowchart TD
     %% START / INITIALIZATION (Simulation constructor)
     %% =========================================================
     START((Start))
-    RESET["Reset the four Master singletons and the instance counters"]
-    INIT_MAP["Create the map and its four SafeZones"]
-    GENERATE_OBSTACLES["Place random obstacles (about 10% of the field)"]
-    INIT_MASTERS["Place each Master on its SafeZone corner"]
-    INIT_AGENTS["Create the students in their own SafeZone"]
-    INIT_MESSAGES["Distribute the initial messages to the students"]
-    DISPLAY_INIT["Display introduction, instance counts and initial map"]
+    INIT["Initialize simulation (reset Masters and counters)"]
+    INIT_MAP["Initialize map (1 to 3 floors)"]
+    INIT_SAFEZONES["Initialize four SafeZones on the ground floor"]
+    PLACE_STAIRS["Place stairs between the floors"]
+    GENERATE_OBSTACLES["Generate random obstacles"]
+    INIT_MASTERS["Initialize four Masters"]
+    INIT_AGENTS["Initialize students in their SafeZones"]
+    INIT_MESSAGES["Distribute initial messages"]
+    START_SIM["Start simulation"]
     %% =========================================================
-    %% MAIN SIMULATION LOOP (run / step)
+    %% MAIN SIMULATION LOOP (Simulation.step)
     %% =========================================================
-    END_CONDITION{"isFinished()?"}
-    INCREMENT_STEP["currentStep++"]
-    SHUFFLE["Shuffle the mobile students (RandomGenerator)"]
-    MORE_AGENTS{"Another student in the shuffled list?"}
-    ACTIVE{"Student is active (not petrified)?"}
-    MOVE["Call polymorphic move(map): house rule draws 1..max tiles; random direction, or HomingStrategy route if EP < 20"]
-    RANDOM_EVENTS["Random events: maybe a meteorite (5%) and a virus (1%)"]
+    END_CONDITION{"End condition reached?"}
+    INCREMENT_STEP["Increment currentStep"]
+    SHUFFLE["Shuffle students"]
+    SELECT_AGENT["Select next student"]
+    MORE_AGENTS{"Another student to process?"}
+    ACTIVE{"Student is still active?"}
     %% =========================================================
-    %% WALK, TILE BY TILE (LivingBeing.walk)
+    %% MOVEMENT (polymorphic move, LivingBeing.takeTurn)
     %% =========================================================
-    MORE_TILES{"Another tile to walk?"}
-    NEXT_BLOCKED{"Next tile blocked? (edge, obstacle, Master, other SafeZone)"}
-    LOSE_REMAINING["Stop and lose 1 EP per tile left (outside own SafeZone)"]
-    NEXT_OCCUPIED{"Next tile holds an active student?"}
+    TIRED{"EP < 20?"}
+    HOMING["Plan the way home with the HomingStrategy (shortest path or direct)"]
+    RANDOM_DIR["Choose a random allowed direction"]
+    WALK["Walk tile by tile: -1 EP per tile outside own SafeZone"]
+    STAIRS{"Stepped on stairs with a free other end?"}
+    CHANGE_FLOOR["Go to the other floor"]
+    %% =========================================================
+    %% ENCOUNTER (Encounter.meet)
+    %% =========================================================
+    ENCOUNTER{"Encounter occurred during path?"}
     SAME_POPULATION{"Same house?"}
-    UNION_MESSAGES["Union of both message sets"]
-    IN_SAFEZONE{"Either one in a SafeZone?"}
+    UNION_MESSAGES["Union knowledge of both students"]
     SAME_ALLIANCE{"Same alliance?"}
-    EXCHANGE_MESSAGES["Each copies 1 to 3 random messages from the other"]
-    NO_DUEL["No duel"]
-    CONFRONT["Duel: winner takes 1 to 3 messages from the loser"]
-    STEP_ON["Move one tile"]
-    STAIRS{"Stairs here, other end free?"}
-    CLIMB["Go to the other floor (same step)"]
-    IN_OWN_ZONE{"Inside own SafeZone?"}
-    DELIVER["Master copies the student's messages"]
-    SPEND_EP["-1 EP"]
+    EXCHANGE_MESSAGES["Exchange 1 to 3 random messages"]
+    IN_SAFEZONE{"Either one in a SafeZone?"}
+    CONFRONT["Duel: winner takes 1 to 3 messages"]
+    %% =========================================================
+    %% MASTER TRANSFER AND ENERGY
+    %% =========================================================
+    NEAR_MASTER{"Inside own SafeZone?"}
+    TRANSFER_MESSAGES["Transfer messages to own Master"]
     EP_ZERO{"EP == 0?"}
     PETRIFY["Become an obstacle and lose all messages"]
-    DISPLAY_STEP["Display movements, map, scores and encounters of the step"]
+    NEXT_AGENT["Continue with next student"]
     %% =========================================================
-    %% END OF THE GAME
+    %% END OF TIME STEP
     %% =========================================================
-    DETERMINE_WINNER["Determine the winning house or a draw"]
-    DISPLAY_RESULT["Display final result and encounter history"]
+    RANDOM_EVENT{"Random event? (meteorite 5%, virus 1%)"}
+    STRIKE["Petrify the student hit, or add an obstacle"]
+    DISPLAY_STEP["Display movements, map, scores and encounters"]
+    ALL_MESSAGES["A Master has collected all distinct messages"]
+    MAX_STEPS["Maximum number of steps reached"]
+    DETERMINE_WINNER["Determine winning house or draw"]
+    DISPLAY_RESULT["Display final simulation result"]
     END((End))
     %% =========================================================
     %% INITIALIZATION FLOW
     %% =========================================================
-    START --> RESET --> INIT_MAP --> GENERATE_OBSTACLES --> INIT_MASTERS
-    INIT_MASTERS --> INIT_AGENTS --> INIT_MESSAGES --> DISPLAY_INIT --> END_CONDITION
+    START --> INIT
+    INIT --> INIT_MAP
+    INIT_MAP --> INIT_SAFEZONES
+    INIT_SAFEZONES --> PLACE_STAIRS
+    PLACE_STAIRS --> GENERATE_OBSTACLES
+    GENERATE_OBSTACLES --> INIT_MASTERS
+    INIT_MASTERS --> INIT_AGENTS
+    INIT_AGENTS --> INIT_MESSAGES
+    INIT_MESSAGES --> START_SIM
+    START_SIM --> END_CONDITION
     %% =========================================================
-    %% STEP LOOP
+    %% MAIN SIMULATION LOOP
     %% =========================================================
-    END_CONDITION -->|"[no]"| INCREMENT_STEP
-    END_CONDITION -->|"[a Master holds every message or currentStep >= maxSteps]"| DETERMINE_WINNER
-    INCREMENT_STEP --> SHUFFLE --> MORE_AGENTS
+    END_CONDITION -->|"[otherwise]"| INCREMENT_STEP
+    INCREMENT_STEP --> SHUFFLE
+    SHUFFLE --> SELECT_AGENT
+    SELECT_AGENT --> MORE_AGENTS
     MORE_AGENTS -->|"[yes]"| ACTIVE
-    MORE_AGENTS -->|"[no]"| RANDOM_EVENTS
-    RANDOM_EVENTS --> DISPLAY_STEP
-    DISPLAY_STEP --> END_CONDITION
-    ACTIVE -->|"[no]"| MORE_AGENTS
-    ACTIVE -->|"[yes]"| MOVE
-    MOVE --> MORE_TILES
+    MORE_AGENTS -->|"[no]"| RANDOM_EVENT
     %% =========================================================
-    %% WALK
+    %% STUDENT PROCESSING
     %% =========================================================
-    MORE_TILES -->|"[no]"| MORE_AGENTS
-    MORE_TILES -->|"[yes]"| NEXT_BLOCKED
-    NEXT_BLOCKED -->|"[yes]"| LOSE_REMAINING
-    LOSE_REMAINING --> EP_ZERO
-    NEXT_BLOCKED -->|"[no]"| NEXT_OCCUPIED
-    NEXT_OCCUPIED -->|"[yes]"| SAME_POPULATION
-    NEXT_OCCUPIED -->|"[no]"| STEP_ON
+    ACTIVE -->|"[no]"| NEXT_AGENT
+    ACTIVE -->|"[yes]"| TIRED
+    TIRED -->|"[yes]"| HOMING
+    TIRED -->|"[no]"| RANDOM_DIR
+    HOMING --> WALK
+    RANDOM_DIR --> WALK
+    WALK --> STAIRS
+    STAIRS -->|"[yes]"| CHANGE_FLOOR
+    STAIRS -->|"[no]"| ENCOUNTER
+    CHANGE_FLOOR --> ENCOUNTER
+    %% =========================================================
+    %% ENCOUNTER LOGIC
+    %% =========================================================
+    ENCOUNTER -->|"[yes]"| SAME_POPULATION
+    ENCOUNTER -->|"[no]"| NEAR_MASTER
     SAME_POPULATION -->|"[yes]"| UNION_MESSAGES
     SAME_POPULATION -->|"[no]"| SAME_ALLIANCE
     SAME_ALLIANCE -->|"[yes]"| EXCHANGE_MESSAGES
     SAME_ALLIANCE -->|"[no]"| IN_SAFEZONE
-    IN_SAFEZONE -->|"[yes]"| NO_DUEL
     IN_SAFEZONE -->|"[no]"| CONFRONT
-    UNION_MESSAGES --> MORE_AGENTS
-    EXCHANGE_MESSAGES --> MORE_AGENTS
-    NO_DUEL --> MORE_AGENTS
-    CONFRONT --> MORE_AGENTS
-    STEP_ON --> STAIRS
-    STAIRS -->|"[yes]"| CLIMB
-    STAIRS -->|"[no]"| IN_OWN_ZONE
-    CLIMB --> IN_OWN_ZONE
-    IN_OWN_ZONE -->|"[yes]"| DELIVER
-    DELIVER -->|"[going home: stop here]"| MORE_AGENTS
-    DELIVER -->|"[otherwise]"| MORE_TILES
-    IN_OWN_ZONE -->|"[no]"| SPEND_EP
-    SPEND_EP --> EP_ZERO
+    IN_SAFEZONE -->|"[yes]"| NEAR_MASTER
+    UNION_MESSAGES --> NEAR_MASTER
+    EXCHANGE_MESSAGES --> NEAR_MASTER
+    CONFRONT --> NEAR_MASTER
+    %% =========================================================
+    %% MASTER TRANSFER AND ENERGY
+    %% =========================================================
+    NEAR_MASTER -->|"[yes]"| TRANSFER_MESSAGES
+    NEAR_MASTER -->|"[no]"| EP_ZERO
+    TRANSFER_MESSAGES --> NEXT_AGENT
     EP_ZERO -->|"[yes]"| PETRIFY
-    EP_ZERO -->|"[no, after a step]"| MORE_TILES
-    EP_ZERO -->|"[no, after a stop]"| MORE_AGENTS
-    PETRIFY --> MORE_AGENTS
+    EP_ZERO -->|"[no]"| NEXT_AGENT
+    PETRIFY --> NEXT_AGENT
+    NEXT_AGENT --> SELECT_AGENT
     %% =========================================================
-    %% END
+    %% END OF TIME STEP
     %% =========================================================
-    DETERMINE_WINNER --> DISPLAY_RESULT --> END
+    RANDOM_EVENT -->|"[yes]"| STRIKE
+    RANDOM_EVENT -->|"[no]"| DISPLAY_STEP
+    STRIKE --> DISPLAY_STEP
+    DISPLAY_STEP --> END_CONDITION
+    END_CONDITION -->|"[Master has all distinct messages]"| ALL_MESSAGES
+    END_CONDITION -->|"[currentStep >= maxSteps]"| MAX_STEPS
+    ALL_MESSAGES --> DETERMINE_WINNER
+    MAX_STEPS --> DETERMINE_WINNER
+    DETERMINE_WINNER --> DISPLAY_RESULT
+    DISPLAY_RESULT --> END
 ```
 
 [View as an image](images/activity-diagram.png)
