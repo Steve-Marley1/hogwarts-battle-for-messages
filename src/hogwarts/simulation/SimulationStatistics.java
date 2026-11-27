@@ -34,19 +34,33 @@ public final class SimulationStatistics {
     private final int games;
     private final long firstSeed;
     private final boolean randomEvents;
+    private final int levels;
 
     /**
+     * Statistics on the original map, with one floor.
+     *
      * @param games        the number of games per strategy (at least 1)
      * @param firstSeed    the seed of the first game
      * @param randomEvents true to allow meteorites and viruses
      */
     public SimulationStatistics(int games, long firstSeed, boolean randomEvents) {
+        this(games, firstSeed, randomEvents, 1);
+    }
+
+    /**
+     * @param games        the number of games per strategy (at least 1)
+     * @param firstSeed    the seed of the first game
+     * @param randomEvents true to allow meteorites and viruses
+     * @param levels       the number of floors of the map (bonus: 3D world)
+     */
+    public SimulationStatistics(int games, long firstSeed, boolean randomEvents, int levels) {
         if (games < 1) {
             throw new IllegalArgumentException("games must be at least 1");
         }
         this.games = games;
         this.firstSeed = firstSeed;
         this.randomEvents = randomEvents;
+        this.levels = levels;
     }
 
     /** Plays every game with each strategy and prints the comparison. */
@@ -54,6 +68,7 @@ public final class SimulationStatistics {
         System.out.println("=== STATISTICS ===");
         System.out.println(games + " games per strategy, seeds " + firstSeed
                 + " to " + (firstSeed + games - 1) + ", map " + MAP_SIZE + "x" + MAP_SIZE
+                + (levels > 1 ? " with " + levels + " floors" : "")
                 + ", " + STUDENTS_PER_HOUSE + " students per house, " + MAX_STEPS
                 + " steps max, random events " + (randomEvents ? "on" : "off") + ".");
         System.out.println();
@@ -73,7 +88,7 @@ public final class SimulationStatistics {
         try {
             for (int i = 0; i < games; i++) {
                 RandomGenerator.setSeed(firstSeed + i);
-                Simulation game = new Simulation(MAP_SIZE, MAP_SIZE,
+                Simulation game = new Simulation(MAP_SIZE, MAP_SIZE, levels,
                         STUDENTS_PER_HOUSE, MAX_STEPS, Simulation.DEFAULT_MESSAGES);
                 game.setHomingStrategy(strategy);
                 game.setRandomEventsEnabled(randomEvents);

@@ -16,6 +16,7 @@ import javax.swing.SwingUtilities;
  *   --seed S            (console, stats) seed of the game, or of the first game
  *   --homing direct|shortest   (console) how tired students go home
  *   --no-events         (console, stats) no meteorites and no viruses
+ *   --levels N          (console, stats) number of floors, 1 to 3 (default 1)
  */
 void main(String[] args) {
     boolean console = false;
@@ -26,6 +27,8 @@ void main(String[] args) {
     HomingStrategy homing = null;
     boolean events = true;
     boolean eventsGiven = false;
+    int levels = 1;
+    boolean levelsGiven = false;
 
     for (int i = 0; i < args.length; i++) {
         switch (args[i]) {
@@ -66,6 +69,14 @@ void main(String[] args) {
                     }
                 }
             }
+            case "--levels" -> {
+                if (i + 1 >= args.length || !args[i + 1].matches("[1-3]")) {
+                    usage();
+                    return;
+                }
+                levels = Integer.parseInt(args[++i]);
+                levelsGiven = true;
+            }
             case "--no-events" -> {
                 events = false;
                 eventsGiven = true;
@@ -82,13 +93,13 @@ void main(String[] args) {
     if ((console && stats)
             || (delayGiven && !console)
             || (homing != null && !console)
-            || ((seed != null || eventsGiven) && !console && !stats)) {
+            || ((seed != null || eventsGiven || levelsGiven) && !console && !stats)) {
         usage();
         return;
     }
 
     if (stats) {
-        new SimulationStatistics(statsGames, seed != null ? seed : 1, events).run();
+        new SimulationStatistics(statsGames, seed != null ? seed : 1, events, levels).run();
         return;
     }
 
@@ -96,7 +107,7 @@ void main(String[] args) {
         if (seed != null) {
             RandomGenerator.setSeed(seed);
         }
-        Simulation simulation = new Simulation(10, 10, 1, 7, Simulation.DEFAULT_MESSAGES);
+        Simulation simulation = new Simulation(10, 10, levels, 1, 7, Simulation.DEFAULT_MESSAGES);
         if (homing != null) {
             simulation.setHomingStrategy(homing);
         }
@@ -120,5 +131,6 @@ void usage() {
     System.err.println("  --seed S             with --console: seed of the game;");
     System.err.println("                       with --stats: seed of the first game (default 1)");
     System.err.println("  --no-events          with --console or --stats: no meteorites, no viruses");
+    System.err.println("  --levels N           with --console or --stats: floors linked by stairs, 1 to 3 (default 1)");
     System.exit(2);
 }
