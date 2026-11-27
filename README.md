@@ -1,6 +1,6 @@
 # Hogwarts: The Battle for the Messages
 
-A turn-based console simulation written in Java for the *Concept Objet* practical lab. Students from the four Hogwarts houses roam a 2D map, exchange or fight over messages, and carry them back to their house Master. A house wins when its Master has collected every message.
+A turn-based console simulation written in Java for the *Concept Objet* practical lab. Students from the four Hogwarts houses roam a map (in 2D, or on several floors linked by stairs), exchange or fight over messages, and carry them back to their house Master. A house wins when its Master has collected every message.
 
 ## Requirements
 
@@ -122,12 +122,15 @@ The program first prints the number of instances of each class. At each step, it
 The console mode is configured in [`src/Main.java`](src/Main.java), and the window builds its simulations from its settings fields. Both use the same constructor and the same message list (`Simulation.DEFAULT_MESSAGES`):
 
 ```java
-new Simulation(width, height, studentsPerHouse, maxSteps, initialMessages);
+new Simulation(width, height, levels, studentsPerHouse, maxSteps, initialMessages);
 ```
+
+The constructor without `levels` builds the original map with one floor.
 
 | Parameter | Default | Constraint |
 |---|---|---|
 | `width`, `height` | `10`, `10` | At least 10 |
+| `levels` | `1` (console), `2` (window) | From 1 to 3 (`Map.MAX_LEVELS`) |
 | `studentsPerHouse` | `1` | At least 1, and must fit in a SafeZone (8 on the default map) |
 | `maxSteps` | `7` | At least 1 |
 | `initialMessages` | 10 spell names | At least 1 |

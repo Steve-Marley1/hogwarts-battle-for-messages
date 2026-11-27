@@ -21,6 +21,7 @@ The three object concepts and the design pattern can be read on this diagram:
 - **Singleton**: the four classes `MasterGryffindor`, `MasterHufflepuff`, `MasterRavenclaw` and `MasterSlytherin` have a private constructor and a static `getInstance()`.
 - **Strategy** (bonus, second design pattern): a student asks its `HomingStrategy` for the way home; `DirectHoming` and `ShortestPathHoming` can be swapped without changing `LivingBeing` or `Simulation`.
 - **Random events** (bonus): `RandomEvent.happen()` is abstract and implemented differently by `Meteor` and `Virus`.
+- **3D world** (bonus): each `Tile` has a level, and the `stairs` association links two tiles one above the other. `Map` holds the floors, and `ShortestPathHoming` searches them all.
 - **Static attributes**: `LivingBeing.totalCount` and the `count` of each house give the number of instances, which is printed at each step.
 
 ```mermaid
