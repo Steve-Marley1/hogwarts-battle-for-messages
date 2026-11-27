@@ -11,7 +11,7 @@ final class Effect {
 
     /** The kinds of decoration. */
     enum Kind {
-        ENVELOPE, FLASH, BUBBLE
+        ENVELOPE, FLASH, BUBBLE, METEOR, VIRUS
     }
 
     private final Kind kind;
@@ -22,6 +22,8 @@ final class Effect {
     private final String text;
     private final Color color;
     private double progress;
+    /** The floor where the effect is drawn (bonus: 3D world). */
+    private double level;
 
     private Effect(Kind kind, double fromX, double fromY,
                    double toX, double toY, String text, Color color) {
@@ -49,8 +51,38 @@ final class Effect {
         return new Effect(Kind.BUBBLE, x, y, x, y, text, null);
     }
 
+    /** A meteorite that falls from the top of the map onto a point. */
+    static Effect meteor(double x, double y) {
+        return new Effect(Kind.METEOR, x, -1.5, x, y, null, null);
+    }
+
+    /** A green cloud that swells around a point. */
+    static Effect virus(double x, double y) {
+        return new Effect(Kind.VIRUS, x, y, x, y, null, null);
+    }
+
+    /** Puts the effect on a floor and returns it. */
+    Effect onLevel(double level) {
+        this.level = level;
+        return this;
+    }
+
+    double getLevel() {
+        return level;
+    }
+
     Kind getKind() {
         return kind;
+    }
+
+    /** The x position where the effect ends (the target). */
+    double getTargetX() {
+        return toX;
+    }
+
+    /** The y position where the effect ends (the target). */
+    double getTargetY() {
+        return toY;
     }
 
     /** The x position at the current progress. */

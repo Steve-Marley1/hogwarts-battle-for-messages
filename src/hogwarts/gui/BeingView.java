@@ -19,6 +19,8 @@ final class BeingView {
     private final LivingBeing being;
     private double x;
     private double y;
+    /** The floor where the view is drawn; between two floors on stairs. */
+    private double level;
     private Facing facing = Facing.DOWN;
     private Pose pose = Pose.IDLE;
     private double poseTime;
@@ -34,6 +36,7 @@ final class BeingView {
         if (tile != null) {
             x = tile.getX();
             y = tile.getY();
+            level = tile.getLevel();
         }
         petrified = !being.isActive();
         pose = Pose.IDLE;
@@ -65,6 +68,14 @@ final class BeingView {
     void setPosition(double x, double y) {
         this.x = x;
         this.y = y;
+    }
+
+    double getLevel() {
+        return level;
+    }
+
+    void setLevel(double level) {
+        this.level = level;
     }
 
     Facing getFacing() {

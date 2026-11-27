@@ -1,6 +1,7 @@
 package hogwarts.gui;
 
 import javax.swing.JPanel;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -12,7 +13,7 @@ import java.awt.image.BufferedImage;
 
 /**
  * A one-line legend under the map: Master, student, petrified student,
- * obstacle and SafeZone.
+ * obstacle, SafeZone and the way home of a tired student.
  */
 final class LegendPanel extends JPanel {
 
@@ -63,7 +64,19 @@ final class LegendPanel extends JPanel {
         g.fillRect(x, y, ICON, ICON);
         g.setColor(new Color(255, 255, 255, 120));
         g.fillRect(x + 3, y + 3, ICON - 6, ICON - 6);
-        text(g, "SafeZone (house colour)", x + ICON + 4, y);
+        x = text(g, "SafeZone (house colour)", x + ICON + 4, y);
+
+        g.setColor(new Color(0x1f4e9c));
+        g.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND,
+                1f, new float[]{6f, 4f}, 0f));
+        g.drawLine(x, y + ICON / 2, x + ICON + 8, y + ICON / 2);
+        x = text(g, "Way home (tired)", x + ICON + 12, y);
+
+        g.setColor(new Color(0xd93025));
+        g.setStroke(new BasicStroke(2.5f));
+        g.drawLine(x + 3, y + 3, x + ICON - 3, y + ICON - 3);
+        g.drawLine(x + 3, y + ICON - 3, x + ICON - 3, y + 3);
+        text(g, "Route blocked", x + ICON + 4, y);
         g.dispose();
     }
 

@@ -72,6 +72,7 @@ final class GameController implements ControlPanel.Listener {
         Simulation game;
         try {
             game = new Simulation(MAP_SIZE, MAP_SIZE,
+                    controlPanel.getFloors(),
                     controlPanel.getStudentsPerHouse(),
                     controlPanel.getMaxSteps(),
                     Simulation.DEFAULT_MESSAGES);
@@ -80,6 +81,9 @@ final class GameController implements ControlPanel.Listener {
                     "Invalid settings", JOptionPane.ERROR_MESSAGE);
             return;
         }
+
+        game.setHomingStrategy(controlPanel.getHomingStrategy());
+        game.setRandomEventsEnabled(controlPanel.isRandomEventsEnabled());
 
         logPanel.clear();
         simulation = game;
@@ -100,6 +104,16 @@ final class GameController implements ControlPanel.Listener {
     }
 
     @Override
+    public void onViewChanged(boolean threeD) {
+        mapPanel.setThreeD(threeD);
+    }
+
+    @Override
+    public void onTurn(int quarters) {
+        mapPanel.turn(quarters);
+    }
+
+    @Override
     public void onPlayPause() {
         playing = !playing;
         refreshControls();
@@ -117,6 +131,7 @@ final class GameController implements ControlPanel.Listener {
             return;
         }
         simulation.step();
+        scene.setShowingRoutes(false);
         animator.start();
         animating = true;
         lastTickNanos = System.nanoTime();
@@ -141,6 +156,7 @@ final class GameController implements ControlPanel.Listener {
         timer.stop();
         animating = false;
         scene.snapToModel();
+        scene.setShowingRoutes(true);
         statusPanel.update(simulation);
         mapPanel.repaint();
 

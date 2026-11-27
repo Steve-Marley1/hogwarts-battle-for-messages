@@ -40,7 +40,7 @@ public class SafeZone {
 
     /** True if the tile lies inside this zone's rectangle. */
     public boolean contains(Tile tile) {
-        return tile != null
+        return tile != null && tile.getLevel() == 0
                 && tile.getX() >= left && tile.getX() < left + width
                 && tile.getY() >= top && tile.getY() < top + height;
     }

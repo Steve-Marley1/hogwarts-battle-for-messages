@@ -8,11 +8,12 @@ import hogwarts.livingBeings.masters.Master;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
 
 /**
- * The 2D world of the simulation: a rectangle of width x height tiles with
+ * The world of the simulation: a rectangle of width x height tiles with
  * one SafeZone in each corner (lab requirement), random obstacles,
  * getNeighbours() (the tiles around a tile: 3 in a corner, 5 on a side, 8
  * elsewhere) and directionToSafeZone() (the way home).
@@ -27,16 +28,32 @@ import java.util.List;
  * .                   .
  * RAVENCLAW ......... HUFFLEPUFF
  * <p>
+ * Bonus (3D world): the map can have several floors (levels). The
+ * SafeZones are on the ground floor (level 0); the upper floors are open
+ * fields with obstacles. Stairs link two tiles with the same x and y on
+ * two floors one above the other: a student who steps on them comes out
+ * on the other floor. With one floor, the map is the original 2D map.
+ * <p>
  * NOTE: this class is called Map, like java.util.Map. Inside the package
  * "hogwarts", "Map" always means this class: do not write
  * "import java.util.*;" or "import java.util.Map;" in the project files.
  */
-public class Map {
+public final class Map {
 
     /**
      * Smallest accepted side, so that four SafeZones and corridors fit.
      */
     public static final int MIN_SIZE = 10;
+
+    /**
+     * Largest number of floors (bonus: 3D world).
+     */
+    public static final int MAX_LEVELS = 3;
+
+    /**
+     * Number of stairs between two floors one above the other.
+     */
+    public static final int STAIRS_PER_FLOOR = 2;
 
     /**
      * How many random layouts placeObstacles() tries before giving up.
@@ -51,7 +68,8 @@ public class Map {
 
     private final int width;
     private final int height;
-    private final Tile[][] tiles;          // tiles[y][x]
+    private final int levels;
+    private final Tile[][][] tiles;        // tiles[level][y][x]
     private final SafeZone[] safeZones;    // indexed by House.ordinal()
 
     // ------------------------------------------------------------------
@@ -64,13 +82,31 @@ public class Map {
      * advised by the assignment.
      */
     public Map(int width, int height) {
-        this(width, height, Math.max(3, width / 5), Math.max(3, height / 5));
+        this(width, height, 1);
     }
 
     /**
-     * Map with SafeZones of the given size.
+     * Map with several floors and default SafeZones (bonus: 3D world).
+     * The stairs between the floors are placed at random.
+     */
+    public Map(int width, int height, int levels) {
+        this(width, height, Math.max(3, width / 5), Math.max(3, height / 5), levels);
+    }
+
+    /**
+     * Map with one floor and SafeZones of the given size.
      */
     public Map(int width, int height, int zoneWidth, int zoneHeight) {
+        this(width, height, zoneWidth, zoneHeight, 1);
+    }
+
+    /**
+     * Map with SafeZones of the given size and the given number of floors.
+     */
+    public Map(int width, int height, int zoneWidth, int zoneHeight, int levels) {
+        if (levels < 1 || levels > MAX_LEVELS) {
+            throw new IllegalArgumentException("The number of floors must be between 1 and " + MAX_LEVELS);
+        }
         if (width < MIN_SIZE || height < MIN_SIZE) {
             throw new IllegalArgumentException("The map must be at least " + MIN_SIZE + "x" + MIN_SIZE);
         }
@@ -88,15 +124,21 @@ public class Map {
 
         this.width = width;
         this.height = height;
-        this.tiles = new Tile[height][width];
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                tiles[y][x] = new Tile(x, y);
+        this.levels = levels;
+        this.tiles = new Tile[levels][height][width];
+        for (int z = 0; z < levels; z++) {
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    tiles[z][y][x] = new Tile(x, y, z);
+                }
             }
         }
 
         this.safeZones = new SafeZone[House.values().length];
         createSafeZones(zoneWidth, zoneHeight);
+        if (levels > 1) {
+            placeStairs();
+        }
     }
 
     /**
@@ -106,24 +148,69 @@ public class Map {
         int right = width - zoneWidth;
         int bottom = height - zoneHeight;
 
+        Tile[][] ground = tiles[0];
         addSafeZone(new SafeZone(House.GRYFFINDOR, 0, 0, zoneWidth, zoneHeight),
-                tiles[0][0]);
+                ground[0][0]);
         addSafeZone(new SafeZone(House.SLYTHERIN, right, 0, zoneWidth, zoneHeight),
-                tiles[0][width - 1]);
+                ground[0][width - 1]);
         addSafeZone(new SafeZone(House.RAVENCLAW, 0, bottom, zoneWidth, zoneHeight),
-                tiles[height - 1][0]);
+                ground[height - 1][0]);
         addSafeZone(new SafeZone(House.HUFFLEPUFF, right, bottom, zoneWidth, zoneHeight),
-                tiles[height - 1][width - 1]);
+                ground[height - 1][width - 1]);
     }
 
     private void addSafeZone(SafeZone zone, Tile masterTile) {
         safeZones[zone.getOwner().ordinal()] = zone;
         for (int y = zone.getTop(); y < zone.getTop() + zone.getHeight(); y++) {
             for (int x = zone.getLeft(); x < zone.getLeft() + zone.getWidth(); x++) {
-                tiles[y][x].setSafeZone(zone);
+                tiles[0][y][x].setSafeZone(zone);
             }
         }
         zone.setMasterTile(masterTile);
+    }
+
+    // ------------------------------------------------------------------
+    // Stairs (bonus: 3D world)
+    // ------------------------------------------------------------------
+
+    /**
+     * Places STAIRS_PER_FLOOR stairs between each floor and the one above.
+     * Both ends have the same x and y, in the open field (not in or next to
+     * a SafeZone), and two stairs never touch each other.
+     */
+    private void placeStairs() {
+        for (int z = 0; z + 1 < levels; z++) {
+            List<Tile> candidates = new ArrayList<>();
+            for (Tile[] row : tiles[z]) {
+                for (Tile tile : row) {
+                    if (canHoldStairs(tile) && canHoldStairs(tiles[z + 1][tile.getY()][tile.getX()])) {
+                        candidates.add(tile);
+                    }
+                }
+            }
+            for (int i = 0; i < STAIRS_PER_FLOOR && !candidates.isEmpty(); i++) {
+                Tile bottom = RandomGenerator.pick(candidates);
+                Tile top = tiles[z + 1][bottom.getY()][bottom.getX()];
+                bottom.setStairs(top);
+                top.setStairs(bottom);
+                candidates.removeIf(tile -> Math.max(Math.abs(tile.getX() - bottom.getX()),
+                        Math.abs(tile.getY() - bottom.getY())) <= 2);
+            }
+        }
+    }
+
+    /** Open field, no stairs on the tile or around it, not under a SafeZone. */
+    private boolean canHoldStairs(Tile tile) {
+        Tile ground = tiles[0][tile.getY()][tile.getX()];
+        if (tile.hasStairs() || ground.isInSafeZone()) {
+            return false;
+        }
+        for (Tile neighbour : getNeighbours(tile)) {
+            if (neighbour.hasStairs() || tiles[0][neighbour.getY()][neighbour.getX()].isInSafeZone()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     // ------------------------------------------------------------------
@@ -150,11 +237,9 @@ public class Map {
         }
         for (int attempt = 0; attempt < MAX_OBSTACLE_ATTEMPTS; attempt++) {
             clearObstacles();
-            for (Tile[] row : tiles) {
-                for (Tile tile : row) {
-                    if (canHoldObstacle(tile) && RandomGenerator.chance(chance)) {
-                        tile.setObstacle(true);
-                    }
+            for (Tile tile : getAllTiles()) {
+                if (canHoldObstacle(tile) && RandomGenerator.chance(chance)) {
+                    tile.setObstacle(true);
                 }
             }
             if (allSafeZonesConnected()) {
@@ -164,23 +249,43 @@ public class Map {
         clearObstacles();
     }
 
+    /**
+     * Adds one obstacle during the game (bonus: random events such as a
+     * meteorite). The obstacle stays until the end of the simulation.
+     * It is refused if the tile cannot hold an obstacle (occupied, in or next
+     * to a SafeZone) or if it would cut a SafeZone off from the open field.
+     *
+     * @param tile the tile that receives the obstacle
+     * @return true if the obstacle was added
+     */
+    public boolean addObstacle(Tile tile) {
+        if (tile == null || !canHoldObstacle(tile)) {
+            return false;
+        }
+        tile.setObstacle(true);
+        if (!allSafeZonesConnected()) {
+            tile.setObstacle(false);
+            return false;
+        }
+        return true;
+    }
+
     private void clearObstacles() {
-        for (Tile[] row : tiles) {
-            for (Tile tile : row) {
-                tile.setObstacle(false);
-            }
+        for (Tile tile : getAllTiles()) {
+            tile.setObstacle(false);
         }
     }
 
     /**
-     * Free, outside every SafeZone and not touching one.
+     * Free, outside every SafeZone and not touching one, and not on or
+     * next to stairs.
      */
     private boolean canHoldObstacle(Tile tile) {
-        if (!tile.isFree() || tile.isInSafeZone()) {
+        if (!tile.isFree() || tile.isInSafeZone() || tile.hasStairs()) {
             return false;
         }
         for (Tile neighbour : getNeighbours(tile)) {
-            if (neighbour.isInSafeZone()) {
+            if (neighbour.isInSafeZone() || neighbour.hasStairs()) {
                 return false;
             }
         }
@@ -189,35 +294,45 @@ public class Map {
 
     /**
      * Breadth-first search over the open field (tiles outside the SafeZones
-     * and without obstacle), using straight moves only. Returns true if the
-     * field touching each of the four SafeZones is one connected area.
+     * and without obstacle), using straight moves and the stairs. Returns
+     * true if the field touching each of the four SafeZones is one
+     * connected area, and if every stairs can be reached from it.
      */
     private boolean allSafeZonesConnected() {
-        boolean[][] reached = new boolean[height][width];
+        boolean[][][] reached = new boolean[levels][height][width];
         Deque<Tile> toVisit = new ArrayDeque<>();
 
         // Start on the tile just below the Gryffindor zone (top-left corner).
         // It touches the zone, so it is never an obstacle.
         SafeZone gryffindor = getSafeZone(House.GRYFFINDOR);
-        Tile start = tiles[gryffindor.getTop() + gryffindor.getHeight()][gryffindor.getLeft()];
-        reached[start.getY()][start.getX()] = true;
+        Tile start = tiles[0][gryffindor.getTop() + gryffindor.getHeight()][gryffindor.getLeft()];
+        reached[0][start.getY()][start.getX()] = true;
         toVisit.add(start);
 
         Direction[] straight = {Direction.N, Direction.E, Direction.S, Direction.W};
         while (!toVisit.isEmpty()) {
             Tile current = toVisit.poll();
+            List<Tile> nexts = new ArrayList<>();
             for (Direction d : straight) {
-                Tile next = getNextTile(current, d);
-                if (next != null && !reached[next.getY()][next.getX()]
+                nexts.add(getNextTile(current, d));
+            }
+            nexts.add(current.getStairs());
+            for (Tile next : nexts) {
+                if (next != null && !reached[next.getLevel()][next.getY()][next.getX()]
                         && !next.hasObstacle() && !next.isInSafeZone()) {
-                    reached[next.getY()][next.getX()] = true;
+                    reached[next.getLevel()][next.getY()][next.getX()] = true;
                     toVisit.add(next);
                 }
             }
         }
 
         for (SafeZone zone : safeZones) {
-            if (!touchesReachedField(zone, reached)) {
+            if (!touchesReachedField(zone, reached[0])) {
+                return false;
+            }
+        }
+        for (Tile tile : getAllTiles()) {
+            if (tile.hasStairs() && !reached[tile.getLevel()][tile.getY()][tile.getX()]) {
                 return false;
             }
         }
@@ -232,7 +347,7 @@ public class Map {
         for (int y = zone.getTop(); y < zone.getTop() + zone.getHeight(); y++) {
             for (int x = zone.getLeft(); x < zone.getLeft() + zone.getWidth(); x++) {
                 for (Direction d : straight) {
-                    Tile next = getNextTile(tiles[y][x], d);
+                    Tile next = getNextTile(tiles[0][y][x], d);
                     if (next != null && !zone.contains(next) && reached[next.getY()][next.getX()]) {
                         return true;
                     }
@@ -247,13 +362,33 @@ public class Map {
     // ------------------------------------------------------------------
 
     /**
-     * The tile at column x, row y, or null outside the map.
+     * The tile at column x, row y of the ground floor, or null outside the map.
      */
     public Tile getTile(int x, int y) {
-        if (x < 0 || x >= width || y < 0 || y >= height) {
+        return getTile(x, y, 0);
+    }
+
+    /**
+     * The tile at column x, row y of a floor, or null outside the map.
+     */
+    public Tile getTile(int x, int y, int level) {
+        if (x < 0 || x >= width || y < 0 || y >= height || level < 0 || level >= levels) {
             return null;
         }
-        return tiles[y][x];
+        return tiles[level][y][x];
+    }
+
+    /**
+     * Every tile of the map, floor by floor, row by row.
+     */
+    public List<Tile> getAllTiles() {
+        List<Tile> all = new ArrayList<>();
+        for (Tile[][] floor : tiles) {
+            for (Tile[] row : floor) {
+                all.addAll(Arrays.asList(row));
+            }
+        }
+        return all;
     }
 
     /**
@@ -272,13 +407,14 @@ public class Map {
     }
 
     /**
-     * The next tile from 'from' in direction d, or null at the border of the map.
+     * The next tile from 'from' in direction d on the same floor, or null at
+     * the border of the map.
      */
     public Tile getNextTile(Tile from, Direction d) {
         if (from == null || d == null) {
             return null;
         }
-        return getTile(from.getX() + d.getDx(), from.getY() + d.getDy());
+        return getTile(from.getX() + d.getDx(), from.getY() + d.getDy(), from.getLevel());
     }
 
     /**
@@ -286,7 +422,8 @@ public class Map {
      * Outside its SafeZone it heads for the nearest tile of the zone; inside,
      * it heads for its Master. The result is one of the 8 directions; the
      * caller (LivingBeing) then keeps the closest direction its house is
-     * allowed to use (rook, bishop...).
+     * allowed to use (rook, bishop...). On an upper floor, it heads for the
+     * nearest stairs going down instead.
      */
     public Direction directionToSafeZone(LivingBeing being) {
         Tile from = being.getTile();
@@ -297,7 +434,11 @@ public class Map {
 
         int targetX;
         int targetY;
-        if (home.contains(from)) {
+        Tile stairsDown = from.getLevel() > 0 ? nearestStairsDown(from) : null;
+        if (stairsDown != null) {
+            targetX = stairsDown.getX();
+            targetY = stairsDown.getY();
+        } else if (home.contains(from)) {
             targetX = home.getMasterTile().getX();
             targetY = home.getMasterTile().getY();
         } else {
@@ -313,6 +454,25 @@ public class Map {
         }
         // Already on the target tile: keep going the same way.
         return being.getLastDirection() != null ? being.getLastDirection() : Direction.N;
+    }
+
+    /** The stairs going down that are nearest to 'from', on its floor, or null. */
+    private Tile nearestStairsDown(Tile from) {
+        Tile best = null;
+        int bestDistance = Integer.MAX_VALUE;
+        for (Tile[] row : tiles[from.getLevel()]) {
+            for (Tile tile : row) {
+                if (tile.hasStairs() && tile.getStairs().getLevel() < from.getLevel()) {
+                    int distance = Math.max(Math.abs(tile.getX() - from.getX()),
+                            Math.abs(tile.getY() - from.getY()));
+                    if (distance < bestDistance) {
+                        bestDistance = distance;
+                        best = tile;
+                    }
+                }
+            }
+        }
+        return best;
     }
 
     /**
@@ -388,8 +548,8 @@ public class Map {
         List<Tile> free = new ArrayList<>();
         for (int y = zone.getTop(); y < zone.getTop() + zone.getHeight(); y++) {
             for (int x = zone.getLeft(); x < zone.getLeft() + zone.getWidth(); x++) {
-                if (tiles[y][x].isFree()) {
-                    free.add(tiles[y][x]);
+                if (tiles[0][y][x].isFree()) {
+                    free.add(tiles[0][y][x]);
                 }
             }
         }
@@ -405,6 +565,11 @@ public class Map {
 
     public int getHeight() {
         return height;
+    }
+
+    /** Number of floors: 1 for the original 2D map (bonus: 3D world). */
+    public int getLevels() {
+        return levels;
     }
 
     /**
@@ -427,23 +592,37 @@ public class Map {
 
     /**
      * ASCII picture of the map, one character per tile (see LEGEND).
-     * Used by the console display at every time step.
+     * Used by the console display at every time step. With several floors,
+     * the floors are printed one after the other, from the ground floor up.
      */
     public String render() {
         StringBuilder sb = new StringBuilder();
         String border = "+" + "-".repeat(3 * width + 1) + "+\n";
-        sb.append(border);
-        for (int y = 0; y < height; y++) {
-            sb.append("| ");
-            for (int x = 0; x < width; x++) {
-                sb.append(symbolOf(tiles[y][x])).append(' ');
+        for (int z = 0; z < levels; z++) {
+            if (levels > 1) {
+                sb.append(z == 0 ? "Ground floor (level 0):\n" : "Floor " + z + ":\n");
             }
-            sb.append("|\n");
+            sb.append(border);
+            for (int y = 0; y < height; y++) {
+                sb.append("| ");
+                for (int x = 0; x < width; x++) {
+                    sb.append(symbolOf(tiles[z][y][x])).append(' ');
+                }
+                sb.append("|\n");
+            }
+            sb.append(border);
         }
-        sb.append(border);
         sb.append(LEGEND).append("\n");
+        if (levels > 1) {
+            sb.append(STAIRS_LEGEND).append("\n");
+        }
         return sb.toString();
     }
+
+    /**
+     * The symbols of the stairs, printed when the map has several floors.
+     */
+    public static final String STAIRS_LEGEND = "^^ = stairs going up   vv = stairs going down";
 
     private String symbolOf(Tile tile) {
         if (tile.hasObstacle()) {
@@ -475,6 +654,9 @@ public class Map {
             return Character.toLowerCase(houseLetter) + "?";
         }
 
+        if (tile.hasStairs()) {
+            return tile.getStairs().getLevel() > tile.getLevel() ? "^^" : "vv";
+        }
         return tile.isInSafeZone() ? "::" : "..";
     }
 

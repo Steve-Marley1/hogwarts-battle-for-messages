@@ -3,6 +3,11 @@ package hogwarts.simulation;
 
 import hogwarts.environment.Map;
 import hogwarts.livingBeings.LivingBeing;
+import hogwarts.livingBeings.homing.HomingStrategy;
+import hogwarts.simulation.events.Meteor;
+import hogwarts.simulation.events.EventOutcome;
+import hogwarts.simulation.events.RandomEvent;
+import hogwarts.simulation.events.Virus;
 import hogwarts.utils.RandomGenerator;
 
 import java.util.ArrayList;
@@ -50,6 +55,12 @@ public class Simulation {
     private int currentStep = 0;
     private boolean finished = false;
 
+    /** Events that may happen at the end of each step (bonus). */
+    private final List<RandomEvent> randomEvents = List.of(new Meteor(), new Virus());
+    private boolean randomEventsEnabled = true;
+    /** What the random events did during the last step. */
+    private final List<EventOutcome> lastRandomEvents = new ArrayList<>();
+
     /**
      * Creates and initializes a simulation.
      *
@@ -66,6 +77,28 @@ public class Simulation {
             int studentsPerHouse,
             int maxSteps,
             List<String> initialMessages) {
+        this(width, height, 1, studentsPerHouse, maxSteps, initialMessages);
+    }
+
+    /**
+     * Creates a simulation on a map with several floors linked by stairs
+     * (bonus: 3D world). With one floor, it is the original simulation.
+     *
+     * @param width            the width of the map
+     * @param height           the height of the map
+     * @param levels           the number of floors, from 1 to Map.MAX_LEVELS
+     * @param studentsPerHouse the number of students in each house
+     * @param maxSteps         the maximum number of simulation steps
+     * @param initialMessages  the messages to distribute among students
+     * @throws IllegalArgumentException if the configuration is invalid
+     */
+    public Simulation(
+            int width,
+            int height,
+            int levels,
+            int studentsPerHouse,
+            int maxSteps,
+            List<String> initialMessages) {
 
         if (maxSteps < 1) {
             throw new IllegalArgumentException(
@@ -75,7 +108,7 @@ public class Simulation {
         // The Masters and the counters are static: start from a clean world.
         SimulationSetup.resetWorld();
 
-        this.map = new Map(width, height);
+        this.map = new Map(width, height, levels);
         // About 10% of the eligible tiles become obstacles.
         this.map.placeObstacles(OBSTACLE_RATIO);
         this.maxSteps = maxSteps;
@@ -190,6 +223,18 @@ public class Simulation {
                     newX, newY, newEnergy);
         }
 
+        // Bonus: meteorites and viruses, after everyone has moved.
+        lastRandomEvents.clear();
+        if (randomEventsEnabled) {
+            for (RandomEvent event : randomEvents) {
+                EventOutcome outcome = event.tryToHappen(map, mobileBeings);
+                if (outcome != null) {
+                    lastRandomEvents.add(outcome);
+                }
+            }
+            printer.displayRandomEvents(currentStep, lastRandomEvents);
+        }
+
         // Print the updated state once, after everyone has acted.
         printer.displayStep(currentStep, map, mobileBeings, results);
     }
@@ -247,5 +292,56 @@ public class Simulation {
     /** The scores and the winner of this game. */
     public SimulationResults getResults() {
         return results;
+    }
+
+    // ------------------------------------------------------------------
+    // Bonus settings
+    // ------------------------------------------------------------------
+
+    /**
+     * Turns the random events (meteorites, viruses) on or off. They are on
+     * by default.
+     */
+    public void setRandomEventsEnabled(boolean enabled) {
+        this.randomEventsEnabled = enabled;
+    }
+
+    /** True if meteorites and viruses can happen. */
+    public boolean isRandomEventsEnabled() {
+        return randomEventsEnabled;
+    }
+
+    /** What the random events did during the last step (read-only copy). */
+    public List<EventOutcome> getLastRandomEvents() {
+        return List.copyOf(lastRandomEvents);
+    }
+
+    /**
+     * Gives every student the same way of going home (Strategy pattern).
+     * The default is the shortest path.
+     *
+     * @param strategy the homing strategy
+     */
+    public void setHomingStrategy(HomingStrategy strategy) {
+        for (LivingBeing being : mobileBeings) {
+            being.setHomingStrategy(strategy);
+        }
+    }
+
+    /** The name of the way home used by the students ("shortest path" or "direct"). */
+    public String getHomingStrategyName() {
+        return mobileBeings.isEmpty() ? "-"
+                : mobileBeings.get(0).getHomingStrategy().getName();
+    }
+
+    /** Number of students that are petrified (out of energy or hit by an event). */
+    public int countPetrified() {
+        int count = 0;
+        for (LivingBeing being : mobileBeings) {
+            if (!being.isActive()) {
+                count++;
+            }
+        }
+        return count;
     }
 }

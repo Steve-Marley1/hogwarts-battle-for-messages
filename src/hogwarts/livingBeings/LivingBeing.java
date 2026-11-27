@@ -3,6 +3,8 @@ package hogwarts.livingBeings;
 
 import hogwarts.environment.Map;
 import hogwarts.environment.Tile;
+import hogwarts.livingBeings.homing.HomingStrategy;
+import hogwarts.livingBeings.homing.ShortestPathHoming;
 import hogwarts.livingBeings.masters.Master;
 import hogwarts.simulation.enums.Direction;
 import hogwarts.simulation.Encounter;
@@ -61,6 +63,12 @@ public abstract class LivingBeing {
     /** Tiles walked during the most recent turn, start tile first. */
     private final List<Tile> lastPath = new ArrayList<>();
 
+    /** How this being finds its way home when tired (Strategy pattern). */
+    private HomingStrategy homingStrategy = new ShortestPathHoming();
+
+    /** The directions of the being's house, known after its first turn. */
+    private Direction[] movementDirections;
+
     // ------------------------------------------------------------------
     // Constructor
     // ------------------------------------------------------------------
@@ -103,6 +111,7 @@ public abstract class LivingBeing {
      * the directions it may use and the most tiles it may walk.
      */
     protected void takeTurn(Map map, Direction[] allowed, int maxSteps) {
+        movementDirections = allowed;
         lastTurnTilesMoved = 0;
         lastTurnReason = "No movement occurred.";
         startPath();
@@ -132,13 +141,14 @@ public abstract class LivingBeing {
         if (isTired()) {
             state = AgentState.GOING_HOME;
 
-            Direction wanted = map.directionToSafeZone(this);
-            Direction chosen = closestAllowed(wanted, allowed);
+            // The strategy (direct line or shortest path) plans the way home.
+            List<Direction> route = homingStrategy.planRoute(this, map, allowed, steps);
 
-            lastTurnReason = "Tried to return home toward " + chosen
-                    + " (planned steps: " + steps + ").";
+            lastTurnReason = "Tried to return home by the " + homingStrategy.getName()
+                    + " (planned steps: " + route.size() + ").";
 
-            walk(map, chosen, steps);
+            walk(map, route);
+            noteStairs();
         } else {
             state = AgentState.EXPLORING;
 
@@ -147,7 +157,20 @@ public abstract class LivingBeing {
             lastTurnReason = "Explored toward " + chosen
                     + " (planned steps: " + steps + ").";
 
-            walk(map, chosen, steps);
+            walk(map, Collections.nCopies(steps, chosen));
+            noteStairs();
+        }
+    }
+
+    /** Adds the stairs taken during the turn to the movement report (bonus: 3D world). */
+    private void noteStairs() {
+        for (int i = 1; i < lastPath.size(); i++) {
+            int from = lastPath.get(i - 1).getLevel();
+            int to = lastPath.get(i).getLevel();
+            if (from != to) {
+                lastTurnReason += " Took the stairs " + (to > from ? "up" : "down")
+                        + " to " + (to == 0 ? "the ground floor" : "floor " + to) + ".";
+            }
         }
     }
 
@@ -156,17 +179,19 @@ public abstract class LivingBeing {
     // ------------------------------------------------------------------
 
     /**
-     * Walks up to the requested number of tiles.
+     * Walks the route, one direction per tile (a straight line when
+     * exploring, possibly a turning path when going home).
      * The reason records the actual outcome, including partial movement
      * followed by a blocked tile or an encounter.
      */
-    private void walk(Map map, Direction d, int steps) {
-        lastDirection = d;
+    private void walk(Map map, List<Direction> route) {
         lastMoveBlocked = false;
 
-        for (int i = 0; i < steps; i++) {
+        for (int i = 0; i < route.size(); i++) {
+            Direction d = route.get(i);
+            lastDirection = d;
             Tile next = map.getNextTile(tile, d);
-            int remainingSteps = steps - i;
+            int remainingSteps = route.size() - i;
 
             if (next == null) {
                 stopWalking("Stopped because the map boundary was reached.", remainingSteps);
@@ -216,6 +241,14 @@ public abstract class LivingBeing {
             lastTurnTilesMoved++;
             lastPath.add(tile);
 
+            // Bonus (3D world): stairs take the walker to the other floor,
+            // if nobody stands at the other end. It is part of the same step.
+            Tile otherEnd = tile.getStairs();
+            if (otherEnd != null && otherEnd.isFree()) {
+                map.moveBeing(this, otherEnd);
+                lastPath.add(tile);
+            }
+
             if (isInOwnSafeZone()) {
                 deliverToMaster();
 
@@ -235,7 +268,7 @@ public abstract class LivingBeing {
             }
         }
 
-        lastTurnReason = "Completed the planned walk toward " + d
+        lastTurnReason = "Completed the planned walk toward " + lastDirection
                 + ", moving " + lastTurnTilesMoved + " tile(s).";
     }
 
@@ -296,35 +329,18 @@ public abstract class LivingBeing {
      * Chooses a random allowed direction.
      */
     private Direction randomAllowed(Direction[] allowed) {
-        return RandomGenerator.pick(candidates(allowed));
+        return RandomGenerator.pick(candidateDirections(allowed));
     }
 
     /**
-     * Chooses the allowed direction closest to the desired direction.
+     * Returns the allowed directions, without the last direction if it was
+     * blocked, so that the next move is not blocked straight away. Also used
+     * by the homing strategies.
+     *
+     * @param allowed the directions of the being's house
+     * @return the directions worth trying this turn (never empty)
      */
-    private Direction closestAllowed(Direction wanted, Direction[] allowed) {
-        List<Direction> options = candidates(allowed);
-        Direction best = options.get(0);
-        int bestDistance = Integer.MAX_VALUE;
-
-        for (Direction d : options) {
-            int diff = Math.abs(d.ordinal() - wanted.ordinal());
-            int distance = Math.min(
-                    diff, Direction.values().length - diff);
-
-            if (distance < bestDistance) {
-                bestDistance = distance;
-                best = d;
-            }
-        }
-
-        return best;
-    }
-
-    /**
-     * Returns allowed directions, excluding the last blocked direction.
-     */
-    private List<Direction> candidates(Direction[] allowed) {
+    public List<Direction> candidateDirections(Direction[] allowed) {
         List<Direction> options = new ArrayList<>(Arrays.asList(allowed));
 
         if (lastMoveBlocked && lastDirection != null && options.size() > 1) {
@@ -360,6 +376,36 @@ public abstract class LivingBeing {
     private void becomeObstacle() {
         state = AgentState.PETRIFIED;
         messages.clear();
+    }
+
+    /**
+     * Hit by a random event (meteorite or virus, bonus): the being loses all
+     * its energy and becomes an obstacle, as if it had run out of EP.
+     */
+    public void strike() {
+        if (!isActive()) {
+            return;
+        }
+        energyPoints = 0;
+        becomeObstacle();
+        lastTurnReason = "Petrified by a random event.";
+    }
+
+    /** The strategy used to go home when tired. */
+    public HomingStrategy getHomingStrategy() {
+        return homingStrategy;
+    }
+
+    /**
+     * Changes how this being goes home when tired (Strategy pattern).
+     *
+     * @param homingStrategy the new strategy, not null
+     */
+    public void setHomingStrategy(HomingStrategy homingStrategy) {
+        if (homingStrategy == null) {
+            throw new IllegalArgumentException("homingStrategy must not be null");
+        }
+        this.homingStrategy = homingStrategy;
     }
 
     // ------------------------------------------------------------------
@@ -408,6 +454,45 @@ public abstract class LivingBeing {
 
     public int getLastTurnTilesMoved() {
         return lastTurnTilesMoved;
+    }
+
+    /**
+     * The whole way home that the homing strategy would choose now, start
+     * tile first, without moving the being and without drawing any random
+     * number. The window draws it for the tired students, so that the
+     * direct line and the shortest path can be compared. The route stops
+     * early where it is blocked.
+     *
+     * @param map the map
+     * @return the tiles of the route, or an empty list if the being cannot move
+     */
+    public List<Tile> previewRouteHome(Map map) {
+        List<Tile> route = new ArrayList<>();
+        if (!isActive() || tile == null || movementDirections == null) {
+            return route;
+        }
+        route.add(tile);
+        if (isInOwnSafeZone()) {
+            return route;
+        }
+        int limit = (map.getWidth() + map.getHeight()) * map.getLevels();
+        Tile current = tile;
+        for (Direction d : homingStrategy.planRoute(this, map, movementDirections, limit)) {
+            Tile next = map.getNextTile(current, d);
+            if (next == null || !map.canEnter(this, next)) {
+                break;
+            }
+            route.add(next);
+            if (next.hasStairs() && !next.getStairs().isBlocked()) {
+                next = next.getStairs();
+                route.add(next);
+            }
+            current = next;
+            if (map.getSafeZone(getHouse()).contains(next)) {
+                break;
+            }
+        }
+        return route;
     }
 
     /**
