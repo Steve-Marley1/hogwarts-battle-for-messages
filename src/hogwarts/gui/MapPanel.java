@@ -12,6 +12,7 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.GradientPaint;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -41,8 +42,8 @@ import java.util.List;
  * characters stand upright, the nearest ones drawn last.</p>
  *
  * <p>When the map has several floors (bonus: 3D world), the 2D view shows
- * them side by side and the 3D view stacks them, with ladders between the
- * stairs.</p>
+ * one floor at a time (the floor tabs choose it) and the 3D view stacks all
+ * of them, with ladders between the stairs.</p>
  *
  * <p>The tile size is computed from the panel size, so the map always
  * fills the available space.</p>
@@ -55,7 +56,7 @@ final class MapPanel extends JPanel {
 
     /** Extra height above the map, in tiles, for the hats of the Masters. */
     private static final double TOP_ROOM = 0.4;
-    private static final Color BACKGROUND = new Color(0x20252b);
+    private static final Color BACKGROUND = new Color(0x242a31);
 
     /** Pixels per tile of the ground image drawn in the 3D view. */
     private static final int GROUND_PIXELS = 48;
@@ -63,12 +64,13 @@ final class MapPanel extends JPanel {
     private static final double ZONE_HEIGHT = 0.22;
     /** Thickness of the map slab in the 3D view, in tiles. */
     private static final double SLAB_HEIGHT = 0.4;
-    /** Space between two floors side by side in the 2D view, in tiles. */
-    private static final double FLOOR_GAP = 0.6;
-    /** Space above the floors of the 2D view for their names, in tiles. */
-    private static final double LABEL_ROOM = 0.45;
-    /** Room for the figures above a floor of the 3D view, in half diamond widths. */
+    /** Room for the figures above the top floor of the 3D view, in half diamond widths. */
     private static final double FIGURE_ROOM = 2.6;
+    /** Room for the figures between two floors of the 3D view, in half diamond widths. */
+    private static final double FLOOR_CLEARANCE = 2.0;
+    /** Opacity of the SafeZone colour on the ground (out of 255): the 2D view and the 3D view. */
+    private static final int ZONE_ALPHA_2D = 85;
+    private static final int ZONE_ALPHA_3D = 160;
 
     /** One thing standing on the map; the view is null for a Master. */
     private record Figure(LivingBeing being, BeingView view, double y) {
@@ -80,22 +82,27 @@ final class MapPanel extends JPanel {
     }
 
     private final transient Sprites sprites;
+    /** The game that is shown; null until the controller has built the first one. */
     private transient Scene scene;
 
     // Layout of the last paint, also used to find the tile under the mouse.
     private int tileSize = 1;
     private int originX;
     private int originY;
-    /** Horizontal distance between two floors in the 2D view, in pixels. */
-    private int levelStride;
+    /** The floor shown in the 2D view (0 is the ground floor). */
+    private int shownLevel;
+    /** Opacity of the SafeZone colour used for the next ground painting. */
+    private int zoneAlpha = ZONE_ALPHA_2D;
+    /** True while the ground of the 3D view is painted: no text on it, it is projected. */
+    private boolean flatGround;
 
     private final transient IsoCamera camera = new IsoCamera();
-    private boolean threeD = true;
+    /** The 3D view is off by default: the window starts with the simple 2D game. */
+    private boolean threeD;
     private transient List<Standing> lastStanding = List.of();
 
-    MapPanel(Sprites sprites, Scene scene) {
+    MapPanel(Sprites sprites) {
         this.sprites = sprites;
-        this.scene = scene;
         setPreferredSize(new Dimension(640, 640));
         setMinimumSize(new Dimension(320, 320));
         setBackground(BACKGROUND);
@@ -105,6 +112,12 @@ final class MapPanel extends JPanel {
     /** Shows another game. */
     void setScene(Scene scene) {
         this.scene = scene;
+        repaint();
+    }
+
+    /** Chooses the floor drawn in the 2D view. */
+    void setShownLevel(int level) {
+        this.shownLevel = level;
         repaint();
     }
 
@@ -142,45 +155,48 @@ final class MapPanel extends JPanel {
         g.setColor(BACKGROUND);
         g.fillRect(0, 0, getWidth(), getHeight());
 
+        if (scene == null) {
+            g.dispose();
+            return;
+        }
         Map map = scene.getSimulation().getMap();
         if (threeD) {
             paint3D(g, map);
             g.dispose();
             return;
         }
-        // The floors stand side by side. The figures stand taller than a
-        // tile: keep room above the top row (and for the names of the floors).
-        int levels = map.getLevels();
-        double across = map.getWidth() * levels + FLOOR_GAP * (levels - 1);
-        double labels = levels > 1 ? LABEL_ROOM : 0;
+        // One floor at a time. The figures stand taller than a tile: keep
+        // room above the top row.
+        int level = Math.min(shownLevel, map.getLevels() - 1);
         tileSize = Math.max(8, (int) Math.min(
-                (getWidth() - 2 * PADDING) / across,
-                (getHeight() - 2 * PADDING) / (map.getHeight() + TOP_ROOM + labels)));
-        levelStride = (int) Math.round((map.getWidth() + FLOOR_GAP) * tileSize);
-        originX = (getWidth() - (int) Math.round(across * tileSize)) / 2;
+                (getWidth() - 2 * PADDING) / (double) map.getWidth(),
+                (getHeight() - 2 * PADDING) / (map.getHeight() + TOP_ROOM)));
+        originX = (getWidth() - tileSize * map.getWidth()) / 2;
         originY = (getHeight() - tileSize * map.getHeight()) / 2
-                + (int) (tileSize * (TOP_ROOM + labels) / 2);
+                + (int) (tileSize * TOP_ROOM / 2);
 
-        for (int z = 0; z < levels; z++) {
-            drawTerrain(g, map, z);
+        // A soft shadow and a dark frame lift the board from the background.
+        int boardWidth = tileSize * map.getWidth();
+        int boardHeight = tileSize * map.getHeight();
+        g.setColor(new Color(0, 0, 0, 70));
+        g.fillRect(originX + 4, originY + 5, boardWidth + 4, boardHeight + 4);
+        g.setColor(new Color(0x12161b));
+        g.fillRect(originX - 3, originY - 3, boardWidth + 6, boardHeight + 6);
+
+        drawTerrain(g, map, level);
+        if (level == 0) {
+            drawZones(g, map);
         }
-        drawZones(g, map);
-        for (int z = 0; z < levels; z++) {
-            drawObstacles(g, map, z);
-        }
-        drawRoutesHome(g, map, -1);
-        if (levels > 1) {
-            drawFloorNames(g, levels);
-        }
-        drawFigures(g, map);
-        drawEffects(g);
+        drawObstacles(g, map, level);
+        drawRoutesHome(g, map, level);
+        drawFigures(g, map, level);
+        drawEffects(g, level);
         g.dispose();
     }
 
-    /** The screen x of a map x on a floor, in the 2D view. */
-    private int screenX(double x, double level) {
-        return originX + (int) Math.round(x * tileSize)
-                + (int) Math.round(level) * levelStride;
+    /** The screen x of a map x, in the 2D view. */
+    private int screenX(double x) {
+        return originX + (int) Math.round(x * tileSize);
     }
 
     /** The screen y of a map y, in the 2D view. */
@@ -191,7 +207,7 @@ final class MapPanel extends JPanel {
     private void drawTerrain(Graphics2D g, Map map, int level) {
         for (int y = 0; y < map.getHeight(); y++) {
             for (int x = 0; x < map.getWidth(); x++) {
-                int px = screenX(x, level);
+                int px = screenX(x);
                 int py = screenY(y);
                 Tile tile = map.getTile(x, y, level);
                 boolean inZone = tile.isInSafeZone();
@@ -204,12 +220,13 @@ final class MapPanel extends JPanel {
                 }
                 if (tile.hasStairs()) {
                     paintStairs(g, px, py, tileSize,
-                            tile.getStairs().getLevel() > tile.getLevel());
+                            tile.getStairs().getLevel() > tile.getLevel(),
+                            flatGround ? null : stairLabel(map, tile));
                 }
             }
         }
 
-        int left = screenX(0, level);
+        int left = screenX(0);
         int top = screenY(0);
         g.setColor(new Color(0, 0, 0, 40));
         g.setStroke(new BasicStroke(1f));
@@ -223,63 +240,96 @@ final class MapPanel extends JPanel {
         }
     }
 
-    /** Wooden steps with an arrow: up to the floor above, or down. */
-    private static void paintStairs(Graphics2D g, int px, int py, int size, boolean up) {
-        int inset = size / 8;
-        int w = size - 2 * inset;
-        g.setColor(new Color(0x7a4f2a));
-        g.fillRect(px + inset, py + inset, w, w);
-        g.setColor(new Color(0xc8935a));
-        int steps = 4;
-        for (int i = 0; i < steps; i++) {
-            int sy = py + inset + i * w / steps;
-            int sx = up ? px + inset + i * w / (2 * steps) : px + inset + (steps - 1 - i) * w / (2 * steps);
-            g.fillRect(sx, sy + 1, w - (sx - px - inset), w / steps - 2);
+    /**
+     * The letter of a pair of stairs: both ends show the same one, so that
+     * the two floors can be matched. The pairs are lettered from the ground
+     * floor up (A, B, ...), in reading order.
+     */
+    private static String stairLabel(Map map, Tile tile) {
+        Tile lower = tile.getStairs().getLevel() > tile.getLevel() ? tile : tile.getStairs();
+        int index = 0;
+        for (Tile other : map.getAllTiles()) {
+            if (other == lower) {
+                break;
+            }
+            if (other.hasStairs() && other.getStairs().getLevel() > other.getLevel()) {
+                index++;
+            }
         }
-        g.setColor(new Color(0x3b2412));
-        g.setStroke(new BasicStroke(1.5f));
-        g.drawRect(px + inset, py + inset, w, w);
+        return String.valueOf((char) ('A' + index % 26));
+    }
 
-        // The arrow.
-        int cx = px + size / 2;
-        int cy = py + size / 2;
-        int a = Math.max(4, size / 5);
-        int[] xs = {cx - a, cx + a, cx};
-        int[] ys = up ? new int[]{cy + a / 2, cy + a / 2, cy - a}
-                : new int[]{cy - a / 2, cy - a / 2, cy + a};
-        g.setColor(Color.WHITE);
+    /**
+     * A pixel-art staircase on a dark plate, with a small arrow for the
+     * direction (green up, orange down) and, if the tile is big enough, the
+     * letter of the pair of stairs. The stairs rise to the right when they go
+     * up and to the left when they go down.
+     *
+     * @param label the letter of the pair, or null for none
+     */
+    static void paintStairs(Graphics2D g, int px, int py, int size, boolean up, String label) {
+        int inset = Math.max(1, size / 12);
+        g.setColor(new Color(0x2a1b10));
+        g.fillRect(px + inset, py + inset, size - 2 * inset, size - 2 * inset);
+
+        // A grid of 6 x 6 pixels, scaled with sharp edges.
+        int grid = 6;
+        int area = size - 4 * inset;
+        int left = px + 2 * inset;
+        int top = py + 2 * inset;
+        for (int c = 0; c < grid; c++) {
+            int step = (up ? c : grid - 1 - c) / 2;
+            int height = (step + 1) * 2;
+            for (int r = 0; r < height; r++) {
+                int x0 = left + c * area / grid;
+                int x1 = left + (c + 1) * area / grid;
+                int y0 = top + (grid - 1 - r) * area / grid;
+                int y1 = top + (grid - r) * area / grid;
+                g.setColor(r == height - 1 ? new Color(0xe3b27a) : new Color(0x9b6a3a));
+                g.fillRect(x0, y0, x1 - x0, y1 - y0);
+            }
+        }
+        g.setColor(new Color(0x5a3a1c));
+        g.setStroke(new BasicStroke(1f));
+        g.drawRect(px + inset, py + inset, size - 2 * inset - 1, size - 2 * inset - 1);
+
+        // The arrow, in the free corner above the low end of the stairs.
+        int a = Math.max(3, size / 7);
+        int ax = up ? px + inset + a + 1 : px + size - inset - a - 1;
+        int ay = py + inset + a + 2;
+        int[] xs = {ax - a, ax + a, ax};
+        int[] ys = up ? new int[]{ay + a / 2, ay + a / 2, ay - a / 2 - 1}
+                : new int[]{ay - a / 2, ay - a / 2, ay + a / 2 + 1};
+        g.setColor(up ? new Color(0x5bd16b) : new Color(0xffa94d));
         g.fillPolygon(xs, ys, 3);
-        g.setColor(new Color(0x3b2412));
-        g.drawPolygon(xs, ys, 3);
-    }
 
-    /** The names of the floors, above them (2D view). */
-    private void drawFloorNames(Graphics2D g, int levels) {
-        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, Math.max(11, tileSize / 3)));
-        FontMetrics metrics = g.getFontMetrics();
-        for (int z = 0; z < levels; z++) {
-            String name = floorName(z);
-            g.setColor(new Color(0xe8e2d0));
-            g.drawString(name, screenX(0, z),
-                    screenY(0) - (int) (tileSize * TOP_ROOM) - metrics.getDescent());
+        if (label != null && size >= 30) {
+            int d = Math.max(12, size / 4);
+            int lx = up ? px + size - inset - d - 1 : px + inset + 1;
+            int ly = py + size - inset - d - 1;
+            g.setColor(Color.WHITE);
+            g.fill(new Ellipse2D.Double(lx, ly, d, d));
+            g.setColor(new Color(0x2a1b10));
+            g.setStroke(new BasicStroke(1f));
+            g.draw(new Ellipse2D.Double(lx, ly, d, d));
+            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, Math.max(9, d - 4)));
+            FontMetrics metrics = g.getFontMetrics();
+            g.drawString(label, lx + (d - metrics.stringWidth(label)) / 2,
+                    ly + (d + metrics.getAscent() - metrics.getDescent()) / 2);
         }
-    }
-
-    private static String floorName(int level) {
-        return level == 0 ? "Ground floor" : "Floor " + level;
     }
 
     private void drawZones(Graphics2D g, Map map) {
         float border = Math.max(3f, tileSize / 16f);
         for (SafeZone zone : map.getSafeZones()) {
             Color colour = HouseColors.of(zone.getOwner());
-            int x = screenX(zone.getLeft(), 0);
+            int x = screenX(zone.getLeft());
             int y = screenY(zone.getTop());
             int w = zone.getWidth() * tileSize;
             int h = zone.getHeight() * tileSize;
 
             g.setColor(new Color(colour.getRed(), colour.getGreen(),
-                    colour.getBlue(), 85));
+                    colour.getBlue(), zoneAlpha));
             g.fillRect(x, y, w, h);
             g.setColor(colour);
             g.setStroke(new BasicStroke(border));
@@ -293,26 +343,27 @@ final class MapPanel extends JPanel {
             for (int x = 0; x < map.getWidth(); x++) {
                 Tile tile = map.getTile(x, y, level);
                 if (tile.hasObstacle() && !scene.getHiddenObstacles().contains(tile)) {
-                    paintRock(g, screenX(x, level), screenY(y), tileSize);
+                    paintRock(g, screenX(x), screenY(y), tileSize,
+                            scene.getCraters().contains(tile));
                 }
             }
         }
     }
 
     /**
-     * Bonus: for each tired student, a dashed line in the colour of its
+     * Bonus: for each tired student, a thin dashed line in the colour of its
      * house shows the whole way home chosen by the homing strategy. It ends
      * with a dot in the SafeZone, or with a red cross where the route is
      * blocked (this happens with the direct line, not with the shortest path).
      * A route that takes stairs is drawn in one piece per floor.
      *
-     * @param onlyLevel the floor to draw, or -1 for every floor
+     * @param onlyLevel the floor to draw
      */
     private void drawRoutesHome(Graphics2D g, Map map, int onlyLevel) {
         if (!scene.isShowingRoutes()) {
             return;
         }
-        float width = Math.max(2.5f, tileSize / 14f);
+        float width = Math.max(2f, tileSize / 22f);
         for (BeingView view : scene.getViews()) {
             LivingBeing being = view.getBeing();
             if (being.getState() != AgentState.GOING_HOME) {
@@ -322,6 +373,8 @@ final class MapPanel extends JPanel {
             if (route.isEmpty()) {
                 continue;
             }
+            Color house = HouseColors.of(being.getHouse());
+            Color line = new Color(house.getRed(), house.getGreen(), house.getBlue(), 200);
             // One piece per floor.
             int start = 0;
             for (int i = 1; i <= route.size(); i++) {
@@ -329,42 +382,43 @@ final class MapPanel extends JPanel {
                     continue;
                 }
                 int level = route.get(start).getLevel();
-                if ((onlyLevel < 0 || onlyLevel == level) && i - start > 1) {
+                if (onlyLevel == level && i - start > 1) {
                     int[] xs = new int[i - start];
                     int[] ys = new int[i - start];
                     for (int k = start; k < i; k++) {
-                        xs[k - start] = screenX(route.get(k).getX(), level) + tileSize / 2;
+                        xs[k - start] = screenX(route.get(k).getX()) + tileSize / 2;
                         ys[k - start] = screenY(route.get(k).getY()) + tileSize / 2;
                     }
-                    g.setStroke(new BasicStroke(width + 2.5f, BasicStroke.CAP_ROUND,
+                    // A pale casing keeps the line readable on grass of its own colour.
+                    g.setStroke(new BasicStroke(width + 2f, BasicStroke.CAP_ROUND,
                             BasicStroke.JOIN_ROUND));
-                    g.setColor(new Color(0, 0, 0, 120));
+                    g.setColor(new Color(255, 255, 255, 60));
                     g.drawPolyline(xs, ys, xs.length);
                     g.setStroke(new BasicStroke(width, BasicStroke.CAP_ROUND,
                             BasicStroke.JOIN_ROUND, 1f,
-                            new float[]{width * 2.5f, width * 2f}, 0f));
-                    g.setColor(HouseColors.of(being.getHouse()));
+                            new float[]{width * 2.5f, width * 2.5f}, 0f));
+                    g.setColor(line);
                     g.drawPolyline(xs, ys, xs.length);
                 }
                 start = i;
             }
 
             Tile end = route.get(route.size() - 1);
-            if (onlyLevel >= 0 && onlyLevel != end.getLevel()) {
+            if (onlyLevel != end.getLevel()) {
                 continue;
             }
-            int ex = screenX(end.getX(), end.getLevel()) + tileSize / 2;
+            int ex = screenX(end.getX()) + tileSize / 2;
             int ey = screenY(end.getY()) + tileSize / 2;
-            int r = Math.max(5, tileSize / 8);
+            int r = Math.max(4, tileSize / 12);
             if (map.getSafeZone(being.getHouse()).contains(end)) {
-                g.setColor(HouseColors.of(being.getHouse()));
+                g.setColor(line);
                 g.fill(new Ellipse2D.Double(ex - r, ey - r, 2 * r, 2 * r));
-                g.setColor(Color.WHITE);
-                g.setStroke(new BasicStroke(1.5f));
+                g.setColor(new Color(255, 255, 255, 200));
+                g.setStroke(new BasicStroke(1.2f));
                 g.draw(new Ellipse2D.Double(ex - r, ey - r, 2 * r, 2 * r));
             } else {
                 g.setColor(new Color(0xd93025));
-                g.setStroke(new BasicStroke(width + 1f, BasicStroke.CAP_ROUND,
+                g.setStroke(new BasicStroke(width + 0.5f, BasicStroke.CAP_ROUND,
                         BasicStroke.JOIN_ROUND));
                 g.drawLine(ex - r, ey - r, ex + r, ey + r);
                 g.drawLine(ex - r, ey + r, ex + r, ey - r);
@@ -373,7 +427,10 @@ final class MapPanel extends JPanel {
     }
 
     /** Draws the rock sprite (or a grey blob) inside a square of the given size. */
-    private void paintRock(Graphics2D g, int px, int py, int size) {
+    private void paintRock(Graphics2D g, int px, int py, int size, boolean crater) {
+        if (crater) {
+            paintCrater(g, px, py, size);
+        }
         g.setColor(new Color(0, 0, 0, 60));
         g.fill(new Ellipse2D.Double(px + size * 0.12, py + size * 0.62,
                 size * 0.76, size * 0.26));
@@ -392,6 +449,27 @@ final class MapPanel extends JPanel {
         int w = (int) Math.round(rock.getWidth() * scale);
         int h = (int) Math.round(rock.getHeight() * scale);
         g.drawImage(rock, px + (size - w) / 2, py + size - h - size / 8, w, h, null);
+    }
+
+    /**
+     * The scorched ground that a meteorite leaves, inside a square of the
+     * given size: a dark patch with a glowing edge and a few embers.
+     */
+    static void paintCrater(Graphics2D g, int px, int py, int size) {
+        double x = px + size * 0.04;
+        double y = py + size * 0.38;
+        double w = size * 0.92;
+        double h = size * 0.52;
+        g.setColor(new Color(0x1d120b));
+        g.fill(new Ellipse2D.Double(x, y, w, h));
+        g.setColor(new Color(0xff7a1a));
+        g.setStroke(new BasicStroke(Math.max(1f, size / 24f)));
+        g.draw(new Ellipse2D.Double(x, y, w, h));
+        g.setColor(new Color(0xffc247));
+        double ember = Math.max(1.5, size / 16.0);
+        g.fill(new Ellipse2D.Double(x + w * 0.22, y + h * 0.4, ember, ember));
+        g.fill(new Ellipse2D.Double(x + w * 0.66, y + h * 0.58, ember, ember));
+        g.fill(new Ellipse2D.Double(x + w * 0.48, y + h * 0.22, ember, ember));
     }
 
     // ------------------------------------------------------------------
@@ -413,7 +491,8 @@ final class MapPanel extends JPanel {
         return figures;
     }
 
-    private void drawFigures(Graphics2D g, Map map) {
+    /** Draws the Masters and students of one floor (2D view). */
+    private void drawFigures(Graphics2D g, Map map, int onlyLevel) {
         List<Standing> drawn = new ArrayList<>();
         for (Figure figure : collectFigures(map)) {
             double tx;
@@ -429,8 +508,11 @@ final class MapPanel extends JPanel {
                 ty = figure.view().getY();
                 level = figure.view().getLevel();
             }
+            if (Math.round(level) != onlyLevel) {
+                continue;
+            }
             Facing facing = figure.view() == null ? Facing.DOWN : figure.view().getFacing();
-            int px = screenX(tx, level);
+            int px = screenX(tx);
             int py = screenY(ty);
             drawFigure(g, figure, px, py, facing);
             drawn.add(new Standing(level, 0, figure, null, null, px, py, facing));
@@ -591,18 +673,32 @@ final class MapPanel extends JPanel {
     // Effects
     // ------------------------------------------------------------------
 
-    private void drawEffects(Graphics2D g) {
+    /**
+     * Draws the running effects. In the 2D view, only those of the shown floor.
+     *
+     * @param onlyLevel the floor shown in the 2D view (ignored in 3D)
+     */
+    private void drawEffects(Graphics2D g, int onlyLevel) {
         for (Effect effect : new ArrayList<>(scene.getEffects())) {
             double progress = effect.getProgress();
             int x;
             int y;
             if (!threeD) {
-                x = screenX(effect.getX(), effect.getLevel());
+                if (Math.round(effect.getLevel()) != onlyLevel) {
+                    continue;
+                }
+                x = screenX(effect.getX());
                 y = screenY(effect.getY());
+                if (effect.getKind() == Effect.Kind.METEOR) {
+                    paintTarget(g, screenX(effect.getTargetX()), screenY(effect.getTargetY()),
+                            1, progress);
+                }
             } else if (effect.getKind() == Effect.Kind.METEOR) {
                 // In 3D the meteorite falls straight from the sky.
                 Point2D.Double target = groundPoint(effect.getTargetX(), effect.getTargetY(),
                         effect.getLevel());
+                paintTarget(g, (int) Math.round(target.x), (int) Math.round(target.y),
+                        0.5, progress);
                 x = (int) Math.round(target.x - (1 - progress) * tileSize * 0.8);
                 y = (int) Math.round(target.y - (1 - progress) * tileSize * 5);
             } else {
@@ -634,6 +730,14 @@ final class MapPanel extends JPanel {
                 case VIRUS -> paintVirus(g, x, y, progress);
             }
         }
+    }
+
+    /** A red ring on the ground that shows where a meteorite will land; it closes in as it falls. */
+    private void paintTarget(Graphics2D g, int x, int y, double squash, double progress) {
+        double r = tileSize * (0.55 - 0.25 * progress);
+        g.setColor(new Color(217, 48, 37, (int) (120 + 100 * progress)));
+        g.setStroke(new BasicStroke(2f));
+        g.draw(new Ellipse2D.Double(x - r, y - r * squash, 2 * r, 2 * r * squash));
     }
 
     /** A burning rock with its tail, falling down and slightly to the right. */
@@ -705,8 +809,15 @@ final class MapPanel extends JPanel {
         // The figures are drawn in a square a bit wider than a diamond.
         tileSize = Math.max(8, (int) Math.round(camera.getHalf() * 1.9));
 
+        // A dark gradient and a soft shadow under the lowest slab.
+        g.setPaint(new GradientPaint(0, 0, new Color(0x1a1f25), 0, getHeight(),
+                new Color(0x2e353e)));
+        g.fillRect(0, 0, getWidth(), getHeight());
+        g.setPaint(null);
+        paintShadow(g, map);
+
         List<Standing> standing = collectStanding(map, rise);
-        Color earth = new Color(0x6b4a2b);
+        Color earth = new Color(0x7a5532);
         // From the ground floor up: each floor hides nothing of the ones below.
         for (int z = 0; z < levels; z++) {
             double base = z * rise;
@@ -717,6 +828,10 @@ final class MapPanel extends JPanel {
                 for (SafeZone zone : map.getSafeZones()) {
                     drawRaisedZone(g, zone, ground);
                 }
+            }
+            drawRim(g, map, base);
+            if (levels > 1) {
+                drawFloorName(g, map, z, base);
             }
             for (Standing item : standing) {
                 if (item.level() == z) {
@@ -731,14 +846,78 @@ final class MapPanel extends JPanel {
             }
         }
         lastStanding = standing;
-        drawEffects(g);
+        drawEffects(g, 0);
+    }
+
+    /** A faint shadow around and under the lowest slab, so the map does not float. */
+    private void paintShadow(Graphics2D g, Map map) {
+        double grow = 0.35;
+        double w = map.getWidth();
+        double h = map.getHeight();
+        double z = -SLAB_HEIGHT - 0.12;
+        Point2D.Double[] corners = {
+                camera.toScreen(-grow, -grow, z), camera.toScreen(w + grow, -grow, z),
+                camera.toScreen(w + grow, h + grow, z), camera.toScreen(-grow, h + grow, z)};
+        Path2D.Double shadow = new Path2D.Double();
+        shadow.moveTo(corners[0].x, corners[0].y);
+        for (int i = 1; i < corners.length; i++) {
+            shadow.lineTo(corners[i].x, corners[i].y);
+        }
+        shadow.closePath();
+        g.setColor(new Color(0, 0, 0, 80));
+        g.fill(shadow);
+    }
+
+    /** A light line along the edge of a floor, so that its border is crisp. */
+    private void drawRim(Graphics2D g, Map map, double base) {
+        Path2D.Double rim = new Path2D.Double();
+        double[][] corners = {{0, 0}, {map.getWidth(), 0},
+                {map.getWidth(), map.getHeight()}, {0, map.getHeight()}};
+        for (int i = 0; i < corners.length; i++) {
+            Point2D.Double p = camera.toScreen(corners[i][0], corners[i][1], base);
+            if (i == 0) {
+                rim.moveTo(p.x, p.y);
+            } else {
+                rim.lineTo(p.x, p.y);
+            }
+        }
+        rim.closePath();
+        g.setColor(new Color(255, 255, 255, 70));
+        g.setStroke(new BasicStroke(1.2f));
+        g.draw(rim);
+    }
+
+    /** The name of a floor on a small label left of its left corner (3D view with several floors). */
+    private void drawFloorName(Graphics2D g, Map map, int level, double base) {
+        double[][] corners = {{0, 0}, {map.getWidth(), 0},
+                {map.getWidth(), map.getHeight()}, {0, map.getHeight()}};
+        Point2D.Double left = null;
+        for (double[] corner : corners) {
+            Point2D.Double p = camera.toScreen(corner[0], corner[1], base);
+            if (left == null || p.x < left.x) {
+                left = p;
+            }
+        }
+        String name = level == 0 ? "Ground floor" : "Floor " + level;
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, Math.max(11, (int) (camera.getHalf() * 0.6))));
+        FontMetrics metrics = g.getFontMetrics();
+        int w = metrics.stringWidth(name) + 12;
+        int h = metrics.getHeight() + 2;
+        // Beside the corner, outside the floor, where it hides nothing.
+        int x = (int) Math.max(4, left.x - w - 6);
+        int y = (int) left.y - h / 2;
+        g.setColor(new Color(0, 0, 0, 150));
+        g.fill(new RoundRectangle2D.Double(x, y, w, h, 8, 8));
+        g.setColor(new Color(0xf0ead6));
+        g.drawString(name, x + 6, y + 1 + metrics.getAscent());
     }
 
     private void drawStanding(Graphics2D g, Standing item, double rise) {
         if (item.ladder() != null) {
             drawLadder(g, item.ladder(), rise);
         } else if (item.rock() != null) {
-            paintRock(g, item.px(), item.py(), tileSize * 4 / 5);
+            paintRock(g, item.px(), item.py(), tileSize * 4 / 5,
+                    scene.getCraters().contains(item.rock()));
         } else {
             drawFigure(g, item.figure(), item.px(), item.py(), item.facing());
         }
@@ -750,7 +929,7 @@ final class MapPanel extends JPanel {
      */
     private static double floorRise(Map map) {
         double floorHeight = (map.getWidth() + map.getHeight()) * IsoCamera.TILT;
-        return (floorHeight + FIGURE_ROOM + SLAB_HEIGHT * IsoCamera.HEIGHT + 0.3)
+        return (floorHeight + FLOOR_CLEARANCE + SLAB_HEIGHT * IsoCamera.HEIGHT + 0.3)
                 / IsoCamera.HEIGHT;
     }
 
@@ -807,11 +986,12 @@ final class MapPanel extends JPanel {
         int savedTile = tileSize;
         int savedX = originX;
         int savedY = originY;
-        int savedStride = levelStride;
+        int savedAlpha = zoneAlpha;
         tileSize = GROUND_PIXELS;
         originX = 0;
         originY = 0;
-        levelStride = 0;
+        zoneAlpha = ZONE_ALPHA_3D;
+        flatGround = true;
         drawTerrain(g, map, level);
         if (level == 0) {
             drawZones(g, map);
@@ -820,7 +1000,8 @@ final class MapPanel extends JPanel {
         tileSize = savedTile;
         originX = savedX;
         originY = savedY;
-        levelStride = savedStride;
+        zoneAlpha = savedAlpha;
+        flatGround = false;
         g.dispose();
         return image;
     }

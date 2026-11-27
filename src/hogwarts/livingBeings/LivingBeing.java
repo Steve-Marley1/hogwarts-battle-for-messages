@@ -4,7 +4,7 @@ package hogwarts.livingBeings;
 import hogwarts.environment.Map;
 import hogwarts.environment.Tile;
 import hogwarts.livingBeings.homing.HomingStrategy;
-import hogwarts.livingBeings.homing.ShortestPathHoming;
+import hogwarts.livingBeings.homing.DirectHoming;
 import hogwarts.livingBeings.masters.Master;
 import hogwarts.simulation.enums.Direction;
 import hogwarts.simulation.Encounter;
@@ -64,7 +64,7 @@ public abstract class LivingBeing {
     private final List<Tile> lastPath = new ArrayList<>();
 
     /** How this being finds its way home when tired (Strategy pattern). */
-    private HomingStrategy homingStrategy = new ShortestPathHoming();
+    private HomingStrategy homingStrategy = new DirectHoming();
 
     /** The directions of the being's house, known after its first turn. */
     private Direction[] movementDirections;
@@ -243,10 +243,19 @@ public abstract class LivingBeing {
 
             // Bonus (3D world): stairs take the walker to the other floor,
             // if nobody stands at the other end. It is part of the same step.
+            // If an ACTIVE student stands there, the walker stays on the
+            // stairs tile and meets that student (see below). A petrified
+            // student blocks the landing like an obstacle: the walker stays
+            // on the stairs tile and walks on from it, which is also what
+            // ShortestPathHoming plans in that case.
             Tile otherEnd = tile.getStairs();
+            LivingBeing atLanding = null;
             if (otherEnd != null && otherEnd.isFree()) {
                 map.moveBeing(this, otherEnd);
                 lastPath.add(tile);
+            } else if (otherEnd != null && otherEnd.getOccupant() != null
+                    && otherEnd.getOccupant().isActive()) {
+                atLanding = otherEnd.getOccupant();
             }
 
             if (isInOwnSafeZone()) {
@@ -264,6 +273,20 @@ public abstract class LivingBeing {
 
             if (!isActive()) {
                 lastTurnReason = "Became petrified after running out of energy.";
+                return;
+            }
+
+            // The landing tile belongs to the stairs move, so it is on the
+            // planned path and meeting its occupant is a normal encounter.
+            // The remaining directions would start from the wrong tile, so
+            // the walk ends here. Like any encounter it costs no more energy
+            // (the stairs tile itself was paid for above).
+            if (atLanding != null) {
+                lastMoveBlocked = true;
+                lastTurnReason = "Stopped on the stairs to meet " + atLanding.getName()
+                        + " at the other end.";
+
+                Encounter.meet(this, atLanding);
                 return;
             }
         }

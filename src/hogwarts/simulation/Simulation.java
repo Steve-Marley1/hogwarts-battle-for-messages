@@ -57,7 +57,7 @@ public class Simulation {
 
     /** Events that may happen at the end of each step (bonus). */
     private final List<RandomEvent> randomEvents = List.of(new Meteor(), new Virus());
-    private boolean randomEventsEnabled = true;
+    private boolean randomEventsEnabled = false;
     /** What the random events did during the last step. */
     private final List<EventOutcome> lastRandomEvents = new ArrayList<>();
 

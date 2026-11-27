@@ -1,7 +1,5 @@
 package hogwarts.gui;
 
-import hogwarts.simulation.Simulation;
-
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
@@ -12,8 +10,8 @@ import java.awt.BorderLayout;
 import java.util.List;
 
 /**
- * The main window: map and legend on the left, console log on the right,
- * controls on top and the status line at the bottom.
+ * The main window: map, floor tabs and legend on the left, console log on
+ * the right, controls on top and the status bar at the bottom.
  */
 public final class GameWindow extends JFrame {
 
@@ -28,21 +26,22 @@ public final class GameWindow extends JFrame {
         LogPanel logPanel = new LogPanel();
         ConsoleCapture.install(logPanel::append);
 
-        // The first game is created with the default settings.
-        Simulation first = new Simulation(10, 10, 3, 100, Simulation.DEFAULT_MESSAGES);
-        Scene scene = new Scene(first);
-        MapPanel mapPanel = new MapPanel(sprites, scene);
+        // The map has no game yet: the controller creates the first one.
+        MapPanel mapPanel = new MapPanel(sprites);
         StatusPanel statusPanel = new StatusPanel();
 
         GameController controller =
                 new GameController(this, mapPanel, statusPanel, logPanel);
         ControlPanel controlPanel = new ControlPanel(controller);
-        controller.setControlPanel(controlPanel);
+        FloorTabs floorTabs = new FloorTabs(mapPanel::setShownLevel);
+        LegendPanel legend = new LegendPanel(sprites);
+        controller.attach(controlPanel, floorTabs, legend);
 
         JPanel left = new JPanel(new BorderLayout());
         left.setBorder(BorderFactory.createTitledBorder("Map"));
+        left.add(floorTabs, BorderLayout.NORTH);
         left.add(mapPanel, BorderLayout.CENTER);
-        left.add(new LegendPanel(sprites), BorderLayout.SOUTH);
+        left.add(legend, BorderLayout.SOUTH);
 
         JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, left, logPanel);
         split.setResizeWeight(0.6);
@@ -52,13 +51,13 @@ public final class GameWindow extends JFrame {
         add(split, BorderLayout.CENTER);
         add(statusPanel, BorderLayout.SOUTH);
 
+        // The first game is built exactly like a click on "New game", with the default settings.
+        controller.onNewGame();
+
         setSize(1300, 840);
         setLocationRelativeTo(null);
         setVisible(true);
         split.setDividerLocation(0.6);
-
-        // Show the first game exactly like a click on "New game".
-        controller.onNewGame();
     }
 
     /**

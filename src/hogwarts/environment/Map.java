@@ -249,25 +249,52 @@ public final class Map {
         clearObstacles();
     }
 
+    /** The result of {@link #addObstacle}: added, or why the tile was refused. */
+    public enum ObstacleResult {
+        ADDED("added"),
+        OCCUPIED("the tile is not free"),
+        IN_SAFEZONE("in a SafeZone"),
+        NEXT_TO_SAFEZONE("next to a SafeZone"),
+        ON_STAIRS("on stairs"),
+        NEXT_TO_STAIRS("next to stairs"),
+        CUTS_MAP("it would cut the map");
+
+        private final String reason;
+
+        ObstacleResult(String reason) {
+            this.reason = reason;
+        }
+
+        /** A short reason, for the messages of the console. */
+        public String getReason() {
+            return reason;
+        }
+    }
+
     /**
      * Adds one obstacle during the game (bonus: random events such as a
      * meteorite). The obstacle stays until the end of the simulation.
      * It is refused if the tile cannot hold an obstacle (occupied, in or next
-     * to a SafeZone) or if it would cut a SafeZone off from the open field.
+     * to a SafeZone, on or next to stairs) or if it would cut a SafeZone off
+     * from the open field.
      *
      * @param tile the tile that receives the obstacle
-     * @return true if the obstacle was added
+     * @return ADDED, or the reason why the obstacle was refused
      */
-    public boolean addObstacle(Tile tile) {
-        if (tile == null || !canHoldObstacle(tile)) {
-            return false;
+    public ObstacleResult addObstacle(Tile tile) {
+        if (tile == null) {
+            return ObstacleResult.OCCUPIED;
+        }
+        ObstacleResult check = checkObstacle(tile);
+        if (check != ObstacleResult.ADDED) {
+            return check;
         }
         tile.setObstacle(true);
         if (!allSafeZonesConnected()) {
             tile.setObstacle(false);
-            return false;
+            return ObstacleResult.CUTS_MAP;
         }
-        return true;
+        return ObstacleResult.ADDED;
     }
 
     private void clearObstacles() {
@@ -281,15 +308,28 @@ public final class Map {
      * next to stairs.
      */
     private boolean canHoldObstacle(Tile tile) {
-        if (!tile.isFree() || tile.isInSafeZone() || tile.hasStairs()) {
-            return false;
+        return checkObstacle(tile) == ObstacleResult.ADDED;
+    }
+
+    /** ADDED if the tile can hold an obstacle (see canHoldObstacle), else the reason it cannot. */
+    private ObstacleResult checkObstacle(Tile tile) {
+        if (!tile.isFree()) {
+            return ObstacleResult.OCCUPIED;
         }
+        if (tile.isInSafeZone()) {
+            return ObstacleResult.IN_SAFEZONE;
+        }
+        if (tile.hasStairs()) {
+            return ObstacleResult.ON_STAIRS;
+        }
+        boolean nextToStairs = false;
         for (Tile neighbour : getNeighbours(tile)) {
-            if (neighbour.isInSafeZone() || neighbour.hasStairs()) {
-                return false;
+            if (neighbour.isInSafeZone()) {
+                return ObstacleResult.NEXT_TO_SAFEZONE;
             }
+            nextToStairs |= neighbour.hasStairs();
         }
-        return true;
+        return nextToStairs ? ObstacleResult.NEXT_TO_STAIRS : ObstacleResult.ADDED;
     }
 
     /**

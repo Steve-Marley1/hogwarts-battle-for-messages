@@ -15,17 +15,24 @@ import javax.swing.JPanel;
 import javax.swing.JSlider;
 import javax.swing.JSpinner;
 import javax.swing.JTextField;
-import javax.swing.JToggleButton;
 import javax.swing.SpinnerNumberModel;
+import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 
 /**
- * The buttons, the speed slider and the settings of the next game.
+ * The controls: the buttons and the speed slider, the settings of the next
+ * game, and a separate "Bonus" group for the optional extras (way home,
+ * meteorites and virus, floors and the 3D view). By default the window shows
+ * the simple game: the 2D view and one floor.
  * It only reports what the user asks; {@link GameController} acts on it.
  */
 final class ControlPanel extends JPanel {
 
     private static final long serialVersionUID = 1L;
+
+    /** Space between the controls of a row, in pixels. */
+    private static final int GAP = 8;
 
     /** What the user can ask for. */
     interface Listener {
@@ -47,67 +54,101 @@ final class ControlPanel extends JPanel {
     private final JButton play = new JButton("Play");
     private final JSlider speed = new JSlider(25, 400, 100);
     private final JLabel speedLabel = new JLabel("1.00x");
-    private final JToggleButton view3d = new JToggleButton("3D view", true);
-    private final JButton turnLeft = new JButton("Turn left");
-    private final JButton turnRight = new JButton("Turn right");
     private final JSpinner students = new JSpinner(new SpinnerNumberModel(3, 1, 8, 1));
     private final JSpinner maxSteps = new JSpinner(new SpinnerNumberModel(100, 1, 1000, 1));
-    private final JSpinner floors = new JSpinner(new SpinnerNumberModel(2, 1, Map.MAX_LEVELS, 1));
     private final JTextField seed = new JTextField(8);
-    private final JComboBox<String> homing = new JComboBox<>(new String[]{"Shortest path", "Direct"});
-    private final JCheckBox events = new JCheckBox("Meteorites & virus", true);
+
+    // Bonus: every option starts off (direct way home, no events, one floor,
+    // 2D view), so the window first shows the base game of the lab.
+    private final JComboBox<String> homing = new JComboBox<>(new String[]{"Direct", "Shortest path"});
+    private final JCheckBox events = new JCheckBox("Meteorites & virus", false);
+    private final JSpinner floors = new JSpinner(new SpinnerNumberModel(1, 1, Map.MAX_LEVELS, 1));
+    private final JCheckBox view3d = new JCheckBox("3D view", false);
+    private final JButton turnLeft = new JButton("Turn left");
+    private final JButton turnRight = new JButton("Turn right");
 
     ControlPanel(Listener listener) {
-        // Two rows, so that every setting stays visible in a narrow window.
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        JPanel settings = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        settings.setBorder(BorderFactory.createTitledBorder(
-                "Next game (click New game to apply)"));
 
         newGame.addActionListener(event -> listener.onNewGame());
         step.addActionListener(event -> listener.onStep());
         play.addActionListener(event -> listener.onPlayPause());
         speed.addChangeListener(event ->
                 speedLabel.setText(String.format("%.2fx", getSpeed())));
-        seed.setToolTipText("Leave empty for a random game");
-        view3d.setToolTipText("Bonus: isometric 3D view (switch off for the 2D view from above)");
+        speed.setPreferredSize(new Dimension(110, speed.getPreferredSize().height));
+        speedLabel.setPreferredSize(new Dimension(44, speedLabel.getPreferredSize().height));
+        seed.setToolTipText("Leave empty for a random game; the same seed gives the same game");
+
+        view3d.setToolTipText("Bonus: show the map as an isometric 3D view (off: the plain 2D view from above)");
         view3d.addActionListener(event -> {
-            turnLeft.setEnabled(view3d.isSelected());
-            turnRight.setEnabled(view3d.isSelected());
+            showTurnButtons();
             listener.onViewChanged(view3d.isSelected());
         });
         turnLeft.addActionListener(event -> listener.onTurn(-1));
         turnRight.addActionListener(event -> listener.onTurn(1));
+        showTurnButtons();
 
-        actions.add(newGame);
-        actions.add(step);
-        actions.add(play);
-        actions.add(new JLabel("Speed"));
-        actions.add(speed);
-        actions.add(speedLabel);
-        actions.add(new JLabel("   View"));
-        actions.add(view3d);
-        actions.add(turnLeft);
-        actions.add(turnRight);
+        // First row: the basic controls, then the settings of the next game.
+        JPanel basic = group("Play");
+        basic.add(newGame);
+        basic.add(step);
+        basic.add(play);
+        basic.add(new JLabel("Speed"));
+        basic.add(speed);
+        basic.add(speedLabel);
 
+        JPanel settings = group("Next game (applied by New game)");
         settings.add(new JLabel("Students per house"));
         settings.add(students);
         settings.add(new JLabel("Max steps"));
         settings.add(maxSteps);
         settings.add(new JLabel("Seed"));
         settings.add(seed);
-        floors.setToolTipText("Bonus (3D world): floors linked by stairs; 1 is the original map");
-        settings.add(new JLabel("  Floors"));
-        settings.add(floors);
-        homing.setToolTipText("How tired students go home (bonus: shortest path on a graph)");
-        settings.add(new JLabel("  Way home"));
-        settings.add(homing);
-        events.setToolTipText("Bonus: a meteorite (5% per step) or a virus (1% per step) may petrify a student");
-        settings.add(events);
 
-        add(actions);
-        add(settings);
+        JPanel firstRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        firstRow.add(basic);
+        firstRow.add(settings);
+
+        // Second row: the bonus options, clearly apart from the rest.
+        homing.setToolTipText("How tired students go home: shortest path around obstacles (bonus), or the original straight line");
+        events.setToolTipText("Bonus: a meteorite (5% per step) or a virus (1% per step) may petrify a student");
+        floors.setToolTipText("Bonus: floors linked by stairs, from 1 to " + Map.MAX_LEVELS
+                + ". 1 is the original map");
+
+        JPanel bonus = group("Bonus (optional extras)");
+        bonus.add(new JLabel("Way home"));
+        bonus.add(homing);
+        bonus.add(events);
+        bonus.add(new JLabel("Floors"));
+        bonus.add(floors);
+        JLabel note = new JLabel("(applied by New game)");
+        note.setForeground(new Color(0x666666));
+        bonus.add(note);
+        bonus.add(new JLabel("|"));
+        bonus.add(view3d);
+        bonus.add(turnLeft);
+        bonus.add(turnRight);
+
+        JPanel secondRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        secondRow.add(bonus);
+
+        add(firstRow);
+        add(secondRow);
+    }
+
+    /** A titled group of controls with the same spacing everywhere. */
+    private static JPanel group(String title) {
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, GAP, 3));
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createEmptyBorder(2, 4, 2, 4),
+                BorderFactory.createTitledBorder(title)));
+        return panel;
+    }
+
+    /** The turn buttons only make sense in the 3D view, so they only show there. */
+    private void showTurnButtons() {
+        turnLeft.setVisible(view3d.isSelected());
+        turnRight.setVisible(view3d.isSelected());
     }
 
     /**
@@ -141,6 +182,11 @@ final class ControlPanel extends JPanel {
         return (Integer) floors.getValue();
     }
 
+    /** True if the 3D view is switched on (off by default). */
+    boolean isThreeD() {
+        return view3d.isSelected();
+    }
+
     /** The text of the seed field, trimmed (empty for a random game). */
     String getSeedText() {
         return seed.getText().trim();
@@ -148,12 +194,7 @@ final class ControlPanel extends JPanel {
 
     /** The homing strategy chosen for the next game. */
     HomingStrategy getHomingStrategy() {
-        return homing.getSelectedIndex() == 1 ? new DirectHoming() : new ShortestPathHoming();
-    }
-
-    /** The name of the chosen way home, as shown in the list. */
-    String getHomingLabel() {
-        return (String) homing.getSelectedItem();
+        return homing.getSelectedIndex() == 1 ? new ShortestPathHoming() : new DirectHoming();
     }
 
     /** True if meteorites and viruses are allowed in the next game. */

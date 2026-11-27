@@ -46,11 +46,12 @@ public class Meteor extends RandomEvent {
                     "Meteorite hits " + occupant.getName() + " at " + target
                             + ": petrified, all messages lost");
         }
-        if (map.addObstacle(target)) {
+        Map.ObstacleResult result = map.addObstacle(target);
+        if (result == Map.ObstacleResult.ADDED) {
             return new EventOutcome(EventOutcome.Kind.METEOR, target, null, true,
                     "Meteorite falls at " + target + ": new obstacle");
         }
         return new EventOutcome(EventOutcome.Kind.METEOR, target, null, false,
-                "Meteorite falls at " + target + " (too close to a SafeZone, no crater)");
+                "Meteorite falls at " + target + " (" + result.getReason() + ", no crater)");
     }
 }

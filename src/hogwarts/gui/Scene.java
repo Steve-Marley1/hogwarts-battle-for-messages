@@ -25,7 +25,11 @@ final class Scene {
     /** New obstacles not drawn yet: the meteorite has not landed. */
     private final Set<Tile> hiddenObstacles =
             Collections.newSetFromMap(new IdentityHashMap<>());
+    /** Obstacles that a meteorite left in this game, drawn as craters. */
+    private final Set<Tile> craters =
+            Collections.newSetFromMap(new IdentityHashMap<>());
     private boolean showingRoutes = true;
+    private boolean virusSeen;
 
     Scene(Simulation simulation) {
         this.simulation = simulation;
@@ -67,6 +71,20 @@ final class Scene {
     /** Obstacles of the model that the map must not draw yet. */
     Set<Tile> getHiddenObstacles() {
         return hiddenObstacles;
+    }
+
+    /** The obstacles that a meteorite left, so the map can tell them from the rocks. */
+    Set<Tile> getCraters() {
+        return craters;
+    }
+
+    /** True once a virus has spread in this game (the legend then explains it). */
+    boolean isVirusSeen() {
+        return virusSeen;
+    }
+
+    void setVirusSeen(boolean virusSeen) {
+        this.virusSeen = virusSeen;
     }
 
     /** True when the planned ways home of the tired students are drawn. */

@@ -6,6 +6,7 @@ import hogwarts.simulation.SimulationResults;
 import hogwarts.simulation.events.EventOutcome;
 
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import java.awt.Color;
@@ -15,8 +16,10 @@ import java.util.EnumMap;
 import java.util.List;
 
 /**
- * The status line: step counter, one score chip per house in the house
- * colour, and the result once the game is over.
+ * The status bar. The first line has the step counter, one score chip per
+ * house in the house colour and the result once the game is over. The second
+ * line, in smaller grey text, has the settings of the game and the last
+ * random event (its full text is also the tooltip, in case it is cut).
  */
 final class StatusPanel extends JPanel {
 
@@ -30,12 +33,13 @@ final class StatusPanel extends JPanel {
     private String lastEvent = "";
 
     StatusPanel() {
-        super(new FlowLayout(FlowLayout.LEFT, 10, 4));
+        setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0,
                 new Color(0xbbbbbb)));
 
+        JPanel scores = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 3));
         stepLabel.setFont(stepLabel.getFont().deriveFont(Font.BOLD, 14f));
-        add(stepLabel);
+        scores.add(stepLabel);
 
         for (House house : House.values()) {
             JLabel chip = new JLabel();
@@ -45,17 +49,22 @@ final class StatusPanel extends JPanel {
             chip.setFont(chip.getFont().deriveFont(Font.BOLD, 13f));
             chip.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
             scoreLabels.put(house, chip);
-            add(chip);
+            scores.add(chip);
         }
 
         resultLabel.setFont(resultLabel.getFont().deriveFont(Font.BOLD, 14f));
-        add(resultLabel);
+        scores.add(resultLabel);
 
+        JPanel details = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 1));
         bonusLabel.setForeground(new Color(0x555555));
-        add(bonusLabel);
-        eventLabel.setFont(eventLabel.getFont().deriveFont(Font.BOLD));
+        bonusLabel.setFont(bonusLabel.getFont().deriveFont(12f));
+        details.add(bonusLabel);
+        eventLabel.setFont(eventLabel.getFont().deriveFont(Font.BOLD, 12f));
         eventLabel.setForeground(new Color(0xc2410c));
-        add(eventLabel);
+        details.add(eventLabel);
+
+        add(scores);
+        add(details);
     }
 
     /** Shows the step and the scores of a simulation. */
@@ -68,9 +77,9 @@ final class StatusPanel extends JPanel {
                     + results.getScore(house) + "/" + results.getTotalMessages());
         }
 
-        // Bonus: the settings of this game and its random events.
+        // The settings of this game, and its last random event.
         int floors = simulation.getMap().getLevels();
-        bonusLabel.setText("|  " + (floors > 1 ? floors + " floors  |  " : "")
+        bonusLabel.setText((floors > 1 ? floors + " floors  |  " : "")
                 + "Way home: " + simulation.getHomingStrategyName()
                 + "  |  Meteorites & virus: "
                 + (simulation.isRandomEventsEnabled() ? "on" : "off")
@@ -83,6 +92,7 @@ final class StatusPanel extends JPanel {
             lastEvent = "";
         }
         eventLabel.setText(lastEvent.isEmpty() ? "" : "|  " + lastEvent);
+        eventLabel.setToolTipText(lastEvent.isEmpty() ? null : lastEvent);
     }
 
     /** Shows the text of the result, or nothing when it is empty. */

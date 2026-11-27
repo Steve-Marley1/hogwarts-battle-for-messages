@@ -10,12 +10,13 @@ import javax.swing.SwingUtilities;
 
 /**
  * Entry point. The window is the default mode.
+ *   --help, -h          prints the usage and exits with code 0
  *   --console           runs the text simulation with the original parameters
  *   --delay N           (console) waits N milliseconds after each step
  *   --stats N           plays N games per homing strategy and prints statistics
  *   --seed S            (console, stats) seed of the game, or of the first game
- *   --homing direct|shortest   (console) how tired students go home
- *   --no-events         (console, stats) no meteorites and no viruses
+ *   --homing direct|shortest   (console) how tired students go home (default direct)
+ *   --events            (console, stats) turn on meteorites and viruses (default off)
  *   --levels N          (console, stats) number of floors, 1 to 3 (default 1)
  */
 void main(String[] args) {
@@ -25,10 +26,18 @@ void main(String[] args) {
     int statsGames = 0;
     Long seed = null;
     HomingStrategy homing = null;
-    boolean events = true;
+    boolean events = false;
     boolean eventsGiven = false;
     int levels = 1;
     boolean levelsGiven = false;
+
+    // Help is answered first, wherever it appears.
+    for (String arg : args) {
+        if (arg.equals("--help") || arg.equals("-h")) {
+            printUsage(System.out);
+            System.exit(0);
+        }
+    }
 
     for (int i = 0; i < args.length; i++) {
         switch (args[i]) {
@@ -77,8 +86,8 @@ void main(String[] args) {
                 levels = Integer.parseInt(args[++i]);
                 levelsGiven = true;
             }
-            case "--no-events" -> {
-                events = false;
+            case "--events" -> {
+                events = true;
                 eventsGiven = true;
             }
             default -> {
@@ -119,18 +128,25 @@ void main(String[] args) {
     SwingUtilities.invokeLater(GameWindow::open);
 }
 
-/** Prints the accepted arguments and ends the program with exit code 2. */
+/** Prints the accepted arguments to the error stream and ends the program with exit code 2. */
 void usage() {
-    System.err.println("Usage: java -cp out Main [--console [options] | --stats N [options]]");
-    System.err.println("  (no argument)        open the window");
-    System.err.println("  --console            run the text version");
-    System.err.println("  --delay N            with --console: wait N ms after each step (default 0)");
-    System.err.println("  --homing direct|shortest");
-    System.err.println("                       with --console: how tired students go home (default shortest)");
-    System.err.println("  --stats N            play N games per homing strategy and print statistics");
-    System.err.println("  --seed S             with --console: seed of the game;");
-    System.err.println("                       with --stats: seed of the first game (default 1)");
-    System.err.println("  --no-events          with --console or --stats: no meteorites, no viruses");
-    System.err.println("  --levels N           with --console or --stats: floors linked by stairs, 1 to 3 (default 1)");
+    printUsage(System.err);
     System.exit(2);
+}
+
+/** Prints the accepted arguments. */
+void printUsage(java.io.PrintStream out) {
+    out.println("Usage: java src/Main.java [options]");
+    out.println("   or: java -cp out Main [options]   (after: javac -d out $(find src -name \"*.java\"))");
+    out.println("  (no argument)        open the window (2D view, 1 floor)");
+    out.println("  --help, -h           print this text and exit");
+    out.println("  --console            run the text version");
+    out.println("  --delay N            with --console: wait N ms after each step (default 0)");
+    out.println("  --homing direct|shortest");
+    out.println("                       with --console: how tired students go home (default direct)");
+    out.println("  --stats N            play N games per homing strategy and print statistics");
+    out.println("  --seed S             with --console: seed of the game;");
+    out.println("                       with --stats: seed of the first game (default 1)");
+    out.println("  --events             with --console or --stats: turn on meteorites and viruses (default off)");
+    out.println("  --levels N           with --console or --stats: floors linked by stairs, 1 to 3 (default 1)");
 }

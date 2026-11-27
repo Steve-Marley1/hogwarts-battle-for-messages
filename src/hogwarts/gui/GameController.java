@@ -1,5 +1,6 @@
 package hogwarts.gui;
 
+import hogwarts.livingBeings.LivingBeing;
 import hogwarts.simulation.Simulation;
 import hogwarts.simulation.SimulationResults;
 import hogwarts.utils.RandomGenerator;
@@ -26,6 +27,8 @@ final class GameController implements ControlPanel.Listener {
     private final Timer timer = new Timer(FRAME_MS, event -> tick());
 
     private ControlPanel controlPanel;
+    private FloorTabs floorTabs;
+    private LegendPanel legend;
     private Simulation simulation;
     private Scene scene;
     private StepAnimator animator;
@@ -42,9 +45,15 @@ final class GameController implements ControlPanel.Listener {
         this.logPanel = logPanel;
     }
 
-    /** Gives the controller its control panel, which needs the controller first. */
-    void setControlPanel(ControlPanel controlPanel) {
+    /**
+     * Gives the controller the panels that need the controller first, and
+     * shows the view chosen in the control panel (2D by default).
+     */
+    void attach(ControlPanel controlPanel, FloorTabs floorTabs, LegendPanel legend) {
         this.controlPanel = controlPanel;
+        this.floorTabs = floorTabs;
+        this.legend = legend;
+        mapPanel.setThreeD(controlPanel.isThreeD());
     }
 
     // ------------------------------------------------------------------
@@ -93,6 +102,9 @@ final class GameController implements ControlPanel.Listener {
         scene = new Scene(simulation);
         animator = new StepAnimator(scene);
         mapPanel.setScene(scene);
+        floorTabs.setLevels(simulation.getMap().getLevels());
+        refreshFloorTabs();
+        legend.update(scene);
         statusPanel.update(simulation);
         statusPanel.setResult("");
         refreshControls();
@@ -106,6 +118,7 @@ final class GameController implements ControlPanel.Listener {
     @Override
     public void onViewChanged(boolean threeD) {
         mapPanel.setThreeD(threeD);
+        refreshFloorTabs();
     }
 
     @Override
@@ -157,6 +170,8 @@ final class GameController implements ControlPanel.Listener {
         animating = false;
         scene.snapToModel();
         scene.setShowingRoutes(true);
+        refreshFloorTabs();
+        legend.update(scene);
         statusPanel.update(simulation);
         mapPanel.repaint();
 
@@ -194,6 +209,22 @@ final class GameController implements ControlPanel.Listener {
         }
         return "Step limit reached. Draw (same highest score): "
                 + String.join(", ", best);
+    }
+
+    /**
+     * The floor tabs belong to the 2D view of a map with several floors;
+     * they also show how many students are on each floor.
+     */
+    private void refreshFloorTabs() {
+        int levels = simulation.getMap().getLevels();
+        floorTabs.setVisible(levels > 1 && !mapPanel.isThreeD());
+        int[] students = new int[levels];
+        for (LivingBeing being : simulation.getMobileBeings()) {
+            if (being.isActive() && being.getTile() != null) {
+                students[being.getTile().getLevel()]++;
+            }
+        }
+        floorTabs.setCounts(students);
     }
 
     private void refreshControls() {

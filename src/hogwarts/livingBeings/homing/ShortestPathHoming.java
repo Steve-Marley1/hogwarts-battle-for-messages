@@ -26,6 +26,13 @@ import java.util.List;
  * The student then walks at most the number of tiles drawn for the turn
  * along this path, so it turns around an obstacle instead of stopping in
  * front of it. If no path exists, the direct rule is used.
+ * <p>
+ * Stairs: the search jumps to the other floor when the other end is not
+ * blocked. If an active student stands there when the walker arrives, the
+ * walk stops on the stairs tile with an encounter (see LivingBeing.walk), so
+ * the rest of this plan is not walked that turn, and the next turn plans
+ * again. A petrified student at the other end blocks the stairs: the search
+ * then treats the stairs tile as an ordinary tile of the current floor.
  */
 public class ShortestPathHoming implements HomingStrategy {
 

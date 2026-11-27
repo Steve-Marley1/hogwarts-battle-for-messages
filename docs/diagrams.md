@@ -284,9 +284,10 @@ classDiagram
         -placeStairs() void
         -canHoldStairs(Tile) boolean
         +placeObstacles(double) void
-        +addObstacle(Tile) boolean
+        +addObstacle(Tile) ObstacleResult
         -clearObstacles() void
         -canHoldObstacle(Tile) boolean
+        -checkObstacle(Tile) ObstacleResult
         -allSafeZonesConnected() boolean
         -touchesReachedField(SafeZone, boolean[][]) boolean
         +getTile(int, int) Tile
@@ -311,6 +312,17 @@ classDiagram
         -directionOf(int, int)$ Direction
         -clamp(int, int, int)$ int
         +toString() String
+    }
+    class ObstacleResult["Map.ObstacleResult"] {
+        <<enumeration>>
+        ADDED
+        OCCUPIED
+        IN_SAFEZONE
+        NEXT_TO_SAFEZONE
+        ON_STAIRS
+        NEXT_TO_STAIRS
+        CUTS_MAP
+        +getReason() String
     }
     class Tile {
         -int x
@@ -583,6 +595,7 @@ classDiagram
     RandomEvent <|-- Virus
     RandomEvent ..> RandomGenerator : draws its chance with
     Meteor ..> Map : adds obstacles to
+    Map ..> ObstacleResult : addObstacle returns
     RandomEvent ..> LivingBeing : strikes
     RandomEvent ..> EventOutcome : returns
     EventOutcome --> "1" OutcomeKind : kind
@@ -676,6 +689,8 @@ classDiagram
         -LogPanel logPanel
         -Timer timer
         -ControlPanel controlPanel
+        -FloorTabs floorTabs
+        -LegendPanel legend
         -Simulation simulation
         -Scene scene
         -StepAnimator animator
@@ -684,7 +699,7 @@ classDiagram
         -boolean playing
         -boolean finished
         ~GameController(Component, MapPanel, StatusPanel, LogPanel)
-        ~setControlPanel(ControlPanel) void
+        ~attach(ControlPanel, FloorTabs, LegendPanel) void
         +onNewGame() void
         +onStep() void
         +onPlayPause() void
@@ -695,34 +710,38 @@ classDiagram
         -endOfStep() void
         -endOfGame() void
         -describeOutcome(SimulationResults)$ String
+        -refreshFloorTabs() void
         -refreshControls() void
         -readSeed() Long
     }
     class ControlPanel {
         -long serialVersionUID$
+        -int GAP$
         -JButton newGame
         -JButton step
         -JButton play
         -JSlider speed
         -JLabel speedLabel
-        -JToggleButton view3d
-        -JButton turnLeft
-        -JButton turnRight
         -JSpinner students
         -JSpinner maxSteps
-        -JSpinner floors
         -JTextField seed
         -JComboBox~String~ homing
         -JCheckBox events
+        -JSpinner floors
+        -JCheckBox view3d
+        -JButton turnLeft
+        -JButton turnRight
         ~ControlPanel(Listener)
+        -group(String)$ JPanel
+        -showTurnButtons() void
         ~setState(boolean, boolean, boolean) void
         ~getSpeed() double
         ~getStudentsPerHouse() int
         ~getMaxSteps() int
         ~getFloors() int
+        ~isThreeD() boolean
         ~getSeedText() String
         ~getHomingStrategy() HomingStrategy
-        ~getHomingLabel() String
         ~isRandomEventsEnabled() boolean
     }
     class Listener["ControlPanel.Listener"] {
@@ -738,27 +757,59 @@ classDiagram
         -int PADDING$
         -double TOP_ROOM$
         -Color BACKGROUND$
+        -int GROUND_PIXELS$
+        -double ZONE_HEIGHT$
+        -double SLAB_HEIGHT$
+        -double FIGURE_ROOM$
+        -double FLOOR_CLEARANCE$
+        -int ZONE_ALPHA_2D$
+        -int ZONE_ALPHA_3D$
         -Sprites sprites
         -Scene scene
         -int tileSize
         -int originX
         -int originY
-        -int GROUND_PIXELS$
-        -double ZONE_HEIGHT$
-        -double SLAB_HEIGHT$
-        -double FLOOR_GAP$
-        -double LABEL_ROOM$
-        -double FIGURE_ROOM$
-        -int levelStride
+        -int shownLevel
+        -int zoneAlpha
+        -boolean flatGround
         -IsoCamera camera
         -boolean threeD
         -List~Standing~ lastStanding
-        ~MapPanel(Sprites, Scene)
+        ~MapPanel(Sprites)
         ~setScene(Scene) void
+        ~setShownLevel(int) void
         ~setThreeD(boolean) void
         ~isThreeD() boolean
         ~turn(int) void
+        #paintComponent(Graphics) void
+        -screenX(double) int
+        -screenY(double) int
+        -drawTerrain(Graphics2D, Map, int) void
+        -stairLabel(Map, Tile)$ String
+        ~paintStairs(Graphics2D, int, int, int, boolean, String)$ void
+        -drawZones(Graphics2D, Map) void
+        -drawObstacles(Graphics2D, Map, int) void
+        -drawRoutesHome(Graphics2D, Map, int) void
+        -paintRock(Graphics2D, int, int, int, boolean) void
+        ~paintCrater(Graphics2D, int, int, int)$ void
+        -collectFigures(Map) List~Figure~
+        -drawFigures(Graphics2D, Map, int) void
+        -drawFigure(Graphics2D, Figure, int, int, Facing) void
+        -currentFrame(LivingBeing, BeingView, Facing) BufferedImage
+        -paintFallbackCircle(Graphics2D, int, int, Color) void
+        -paintEnergyBar(Graphics2D, LivingBeing, int, int) void
+        -paintMessageCount(Graphics2D, int, int, int) void
+        ~paintBadge(Graphics2D, String, Color, Color, Color, int, int, int)$ void
+        ~paintEnvelope(Graphics2D, int, int, int)$ void
+        -drawEffects(Graphics2D, int) void
+        -paintTarget(Graphics2D, int, int, double, double) void
+        -paintMeteor(Graphics2D, int, int) void
+        -paintVirus(Graphics2D, int, int, double) void
+        -paintBubble(Graphics2D, String, int, int) void
         -paint3D(Graphics2D, Map) void
+        -paintShadow(Graphics2D, Map) void
+        -drawRim(Graphics2D, Map, double) void
+        -drawFloorName(Graphics2D, Map, int, double) void
         -drawStanding(Graphics2D, Standing, double) void
         -floorRise(Map)$ double
         -drawGroundImage(Graphics2D, BufferedImage, double, Rectangle) void
@@ -769,30 +820,6 @@ classDiagram
         -heightAt(Map, double, double, double) double
         -groundPoint(double, double, double) Point2D.Double
         -collectStanding(Map, double) List~Standing~
-        -screenX(double, double) int
-        -screenY(double) int
-        -paintStairs(Graphics2D, int, int, int, boolean)$ void
-        -drawFloorNames(Graphics2D, int) void
-        -floorName(int)$ String
-        #paintComponent(Graphics) void
-        -drawTerrain(Graphics2D, Map, int) void
-        -drawZones(Graphics2D, Map) void
-        -drawObstacles(Graphics2D, Map, int) void
-        -drawRoutesHome(Graphics2D, Map, int) void
-        -paintRock(Graphics2D, int, int, int) void
-        -collectFigures(Map) List~Figure~
-        -drawFigures(Graphics2D, Map) void
-        -drawFigure(Graphics2D, Figure, int, int, Facing) void
-        -currentFrame(LivingBeing, BeingView, Facing) BufferedImage
-        -paintFallbackCircle(Graphics2D, int, int, Color) void
-        -paintEnergyBar(Graphics2D, LivingBeing, int, int) void
-        -paintMessageCount(Graphics2D, int, int, int) void
-        ~paintBadge(Graphics2D, String, Color, Color, Color, int, int, int)$ void
-        ~paintEnvelope(Graphics2D, int, int, int)$ void
-        -drawEffects(Graphics2D) void
-        -paintMeteor(Graphics2D, int, int) void
-        -paintVirus(Graphics2D, int, int, double) void
-        -paintBubble(Graphics2D, String, int, int) void
         +getToolTipText(MouseEvent) String
     }
     class Figure["MapPanel.Figure"] {
@@ -841,10 +868,30 @@ classDiagram
     class LegendPanel {
         -long serialVersionUID$
         -int ICON$
+        -int ROW_HEIGHT$
+        -int MARGIN$
+        -int GAP$
         -Sprites sprites
+        -boolean showCrater
+        -boolean showVirus
+        -boolean showStairs
+        -int rows
         ~LegendPanel(Sprites)
+        ~update(Scene) void
+        -items() List~Item~
+        -paintRock(Graphics2D, int, int) void
         #paintComponent(Graphics) void
-        -text(Graphics2D, String, int, int) int
+    }
+    class FloorTabs {
+        -long serialVersionUID$
+        -IntConsumer onSelect
+        -List~JToggleButton~ tabs
+        -int selected
+        ~FloorTabs(IntConsumer)
+        ~getSelected() int
+        ~setLevels(int) void
+        ~setCounts(int[]) void
+        -name(int)$ String
     }
     class StatusPanel {
         -long serialVersionUID$
@@ -888,7 +935,9 @@ classDiagram
         -List~BeingView~ viewList
         -List~Effect~ effects
         -Set~Tile~ hiddenObstacles
+        -Set~Tile~ craters
         -boolean showingRoutes
+        -boolean virusSeen
         ~Scene(Simulation)
         ~snapToModel() void
         ~getSimulation() Simulation
@@ -896,6 +945,9 @@ classDiagram
         ~getViews() List~BeingView~
         ~getEffects() List~Effect~
         ~getHiddenObstacles() Set~Tile~
+        ~getCraters() Set~Tile~
+        ~isVirusSeen() boolean
+        ~setVirusSeen(boolean) void
         ~isShowingRoutes() boolean
         ~setShowingRoutes(boolean) void
     }
@@ -1115,6 +1167,7 @@ classDiagram
     JPanel <|-- ControlPanel
     JPanel <|-- MapPanel
     JPanel <|-- LegendPanel
+    JPanel <|-- FloorTabs
     JPanel <|-- StatusPanel
     JPanel <|-- LogPanel
     OutputStream <|-- ConsoleCapture
@@ -1122,6 +1175,7 @@ classDiagram
     GameWindow *-- "1" ControlPanel
     GameWindow *-- "1" MapPanel
     GameWindow *-- "1" LegendPanel
+    GameWindow *-- "1" FloorTabs
     GameWindow *-- "1" StatusPanel
     GameWindow *-- "1" LogPanel
     GameWindow *-- "1" GameController
@@ -1135,6 +1189,8 @@ classDiagram
     GameController --> StatusPanel
     GameController --> LogPanel
     GameController --> ControlPanel
+    GameController --> FloorTabs
+    GameController --> LegendPanel
     GameController ..> RandomGenerator : sets the seed of
     ConsoleCapture ..> LogPanel : sends lines to
     MapPanel "1" --> "1" Scene : scene
@@ -1197,6 +1253,7 @@ stateDiagram-v2
         Movement costs 1 EP per tile.
         Threshold for going home: 20 EP.
         Stairs: change floor in the same step.
+        Stairs, active student at the other end: stop and meet him.
     end note
 ```
 
@@ -1237,8 +1294,8 @@ flowchart TD
     HOMING["Plan the way home with the HomingStrategy (shortest path or direct)"]
     RANDOM_DIR["Choose a random allowed direction"]
     WALK["Walk tile by tile: -1 EP per tile outside own SafeZone"]
-    STAIRS{"Stepped on stairs with a free other end?"}
-    CHANGE_FLOOR["Go to the other floor"]
+    STAIRS{"Stepped on stairs?"}
+    CHANGE_FLOOR["Go to the other floor (if an active student stands at the other end, stay on the stairs and meet him)"]
     %% =========================================================
     %% ENCOUNTER (Encounter.meet)
     %% =========================================================

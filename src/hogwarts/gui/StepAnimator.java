@@ -36,8 +36,8 @@ final class StepAnimator {
     private static final double HURT_MS = 600;
     private static final double LINK_MS = 450;
     private static final double BUBBLE_MS = 500;
-    private static final double FALL_MS = 700;
-    private static final double IMPACT_MS = 800;
+    private static final double FALL_MS = 450;
+    private static final double IMPACT_MS = 650;
 
     /** One timed piece of the animation. */
     private record Stage(double duration, Runnable onStart,
@@ -148,6 +148,10 @@ final class StepAnimator {
         stages.add(effectStage(IMPACT_MS, () -> {
             if (outcome.newObstacle()) {
                 scene.getHiddenObstacles().remove(tile);
+                scene.getCraters().add(tile);
+            }
+            if (!meteor) {
+                scene.setVirusSeen(true);
             }
             Effect impact = meteor ? Effect.flash(x, y, new Color(0xff7a1a))
                     : Effect.virus(x, y);
