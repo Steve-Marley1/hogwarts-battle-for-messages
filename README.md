@@ -78,6 +78,7 @@ The map with the pixel-art characters is on the left and the console log is on t
 - **New game**: builds a new simulation with the settings next to it and clears the log.
 - **Step**: runs one time step and animates it: each student walks its path in the order in which it acted. Duels show the two spells and the loser falls, friendly exchanges send envelopes, and a student that runs out of energy falls and turns grey.
 - **Play / Pause**: runs the steps one after the other.
+- **View**: "3D view" (on by default) shows the map in 3D, and "Turn left" and "Turn right" turn it by a quarter turn. Switch it off for the original 2D view from above. See [Bonus](#bonus).
 - **Speed**: from 0.25x to 4x.
 - **Next game** (second row, used when you click New game): students per house (1 to 8, default 3), maximum number of steps (1 to 1000, default 100), an optional seed, the way home of tired students (shortest path or direct) and the meteorites and virus (on by default). A blank seed gives a random game, and the same seed gives the same game.
 - **Bonus on the map**: a tired student shows its whole way home as a dashed line in its house colour. The line ends with a dot in its SafeZone, or with a red cross where it is blocked, which happens with the direct way but not with the shortest path. At the end of a step, a meteorite falls from the top of the map, and its crater or its victim appears only when it lands. A virus shows as a green cloud. A bubble names the victim each time.
@@ -210,7 +211,9 @@ The console shows them under "Random events" at each step and in the final histo
 
 With these seeds, the shortest path almost halves the number of petrified students and slightly raises the number of games in which a Master collects every message.
 
-Not implemented: the 3D world, and the coordinated agents with limited knowledge (part (i) of the advanced bonus). Part (ii), the interchangeable policies compared over documented seeds, is covered by the Strategy pattern and `--stats`.
+**3D world** (`gui/IsoCamera`, `gui/MapPanel`). The window shows the map in 3D, in isometric view, with no external library. The map is a slab of earth, the SafeZones are raised platforms in the colour of their house, and the rocks, Masters and students stand upright. They are drawn from the back to the front, so the nearest ones hide the others. `IsoCamera` holds the projection: it turns the map by quarter turns around its middle and projects each point of the map onto the screen, and the characters face the direction in which they walk on screen. The grass, the SafeZones and the ways home are drawn flat and then projected onto the ground with the same transform. The meteorites fall straight from the sky. The simulation itself is unchanged: only the display is in 3D, and the 2D view is still available.
+
+Not implemented: the coordinated agents with limited knowledge (part (i) of the advanced bonus). Part (ii), the interchangeable policies compared over documented seeds, is covered by the Strategy pattern and `--stats`.
 
 ## Project structure
 
@@ -232,8 +235,9 @@ src/
     │   │                     statistics, Encounter, EncounterEvent, SpellBook
     │   ├── events/           RandomEvent, Meteor, Virus
     │   └── enums/            Direction, DuelSpell
-    ├── gui/                  Swing window: GameWindow, MapPanel, LogPanel,
-    │                         ControlPanel, StatusPanel, animation classes
+    ├── gui/                  Swing window: GameWindow, MapPanel (2D and 3D
+    │                         views), IsoCamera, LogPanel, ControlPanel,
+    │                         StatusPanel, animation classes
     └── utils/                RandomGenerator
 ```
 

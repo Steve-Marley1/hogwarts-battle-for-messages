@@ -621,7 +621,7 @@ classDiagram
 
 Classes of the `gui` package, which draws the simulation in a window. The window only reads the model: it calls `Simulation.step()` and then animates what happened, using `getLastActingOrder()`, `LivingBeing.getLastPath()` and `Encounter.getEvents()`. Except for `GameWindow` and `GameController`, the members are package-private (`~`) because the classes are only used inside the package.
 
-The buttons use the **Observer** pattern: `ControlPanel` knows only the `ControlPanel.Listener` interface, and `GameController` implements it to react to "New game", "Step" and "Play / Pause".
+The buttons use the **Observer** pattern: `ControlPanel` knows only the `ControlPanel.Listener` interface, and `GameController` implements it to react to "New game", "Step", "Play / Pause", "3D view" and the turn buttons. In the 3D view, `MapPanel` uses an `IsoCamera` to project the map (bonus).
 
 ```mermaid
 classDiagram
@@ -663,6 +663,8 @@ classDiagram
         +onNewGame() void
         +onStep() void
         +onPlayPause() void
+        +onViewChanged(boolean) void
+        +onTurn(int) void
         -step() void
         -tick() void
         -endOfStep() void
@@ -678,6 +680,9 @@ classDiagram
         -JButton play
         -JSlider speed
         -JLabel speedLabel
+        -JToggleButton view3d
+        -JButton turnLeft
+        -JButton turnRight
         -JSpinner students
         -JSpinner maxSteps
         -JTextField seed
@@ -698,6 +703,8 @@ classDiagram
         +onNewGame()* void
         +onStep()* void
         +onPlayPause()* void
+        +onViewChanged(boolean)* void
+        +onTurn(int)* void
     }
     class MapPanel {
         -long serialVersionUID$
@@ -709,8 +716,24 @@ classDiagram
         -int tileSize
         -int originX
         -int originY
+        -int GROUND_PIXELS$
+        -double ZONE_HEIGHT$
+        -double SLAB_HEIGHT$
+        -IsoCamera camera
+        -boolean threeD
+        -List~Standing~ lastStanding
         ~MapPanel(Sprites, Scene)
         ~setScene(Scene) void
+        ~setThreeD(boolean) void
+        ~isThreeD() boolean
+        ~turn(int) void
+        -paint3D(Graphics2D, Map) void
+        -paintGround(Map) BufferedImage
+        -drawRaisedZone(Graphics2D, SafeZone, BufferedImage) void
+        -drawBox(Graphics2D, double, double, double, double, double, double, Color) void
+        -heightAt(Map, double, double) double
+        -groundPoint(double, double) Point2D.Double
+        -collectStanding(Map) List~Standing~
         #paintComponent(Graphics) void
         -drawTerrain(Graphics2D, Map) void
         -drawZones(Graphics2D, Map) void
@@ -719,8 +742,8 @@ classDiagram
         -paintRock(Graphics2D, int, int, int) void
         -collectFigures(Map) List~Figure~
         -drawFigures(Graphics2D, Map) void
-        -drawFigure(Graphics2D, Figure, double, double) void
-        -currentFrame(LivingBeing, BeingView) BufferedImage
+        -drawFigure(Graphics2D, Figure, int, int, Facing) void
+        -currentFrame(LivingBeing, BeingView, Facing) BufferedImage
         -paintFallbackCircle(Graphics2D, int, int, Color) void
         -paintEnergyBar(Graphics2D, LivingBeing, int, int) void
         -paintMessageCount(Graphics2D, int, int, int) void
@@ -741,6 +764,37 @@ classDiagram
         +being() LivingBeing
         +view() BeingView
         +y() double
+    }
+    class Standing["MapPanel.Standing"] {
+        <<record>>
+        -double depth
+        -Figure figure
+        -Tile rock
+        -int px
+        -int py
+        -Facing facing
+    }
+    class IsoCamera {
+        ~double TILT$
+        ~double HEIGHT$
+        -int quarterTurns
+        -int mapWidth
+        -int mapHeight
+        -double half
+        -double originX
+        -double originY
+        ~turn(int) void
+        ~getQuarterTurns() int
+        ~layout(int, int, int, int, int, double, double) void
+        ~getHalf() double
+        -turnedWidth() int
+        -turnedHeight() int
+        -turnTransform() AffineTransform
+        -projection() AffineTransform
+        ~groundTransform() AffineTransform
+        ~toScreen(double, double, double) Point2D.Double
+        ~toGround(double, double) Point2D.Double
+        ~onScreen(Facing) Facing
     }
     class LegendPanel {
         -long serialVersionUID$
@@ -854,6 +908,8 @@ classDiagram
         ~getY() double
         ~getText() String
         ~getColor() Color
+        ~getTargetX() double
+        ~getTargetY() double
         ~getProgress() double
         ~setProgress(double) void
     }
@@ -1036,6 +1092,9 @@ classDiagram
     MapPanel "1" --> "1" Scene : scene
     MapPanel "1" --> "1" Sprites : sprites
     MapPanel ..> Figure : sorts by depth
+    MapPanel "1" *-- "1" IsoCamera : camera
+    MapPanel ..> Standing : sorts by depth in 3D
+    IsoCamera ..> Facing : turns
     MapPanel ..> HouseColors
     LegendPanel --> "1" Sprites : sprites
     StatusPanel ..> Simulation : reads scores of
