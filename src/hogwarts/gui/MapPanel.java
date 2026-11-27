@@ -17,7 +17,10 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.event.MouseEvent;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
+import java.awt.geom.Path2D;
+import java.awt.geom.Point2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -29,8 +32,13 @@ import java.util.List;
  * and the students (with badge, energy bar and message counter), then the
  * animation effects on top.
  *
+ * <p>Two views are available. The 2D view is seen from above, with square
+ * tiles. The 3D view (bonus) is an isometric view that can be turned: the
+ * map is a slab, the SafeZones are raised platforms, and the rocks and
+ * characters stand upright, the nearest ones drawn last.</p>
+ *
  * <p>The tile size is computed from the panel size, so the map always
- * fills the available space with square tiles.</p>
+ * fills the available space.</p>
  */
 final class MapPanel extends JPanel {
 
@@ -42,8 +50,20 @@ final class MapPanel extends JPanel {
     private static final double TOP_ROOM = 0.4;
     private static final Color BACKGROUND = new Color(0x20252b);
 
+    /** Pixels per tile of the ground image drawn in the 3D view. */
+    private static final int GROUND_PIXELS = 48;
+    /** Height of the SafeZone platforms in the 3D view, in tiles. */
+    private static final double ZONE_HEIGHT = 0.22;
+    /** Thickness of the map slab in the 3D view, in tiles. */
+    private static final double SLAB_HEIGHT = 0.4;
+
     /** One thing standing on the map; the view is null for a Master. */
     private record Figure(LivingBeing being, BeingView view, double y) {
+    }
+
+    /** Something drawn upright in the 3D view, in depth order. */
+    private record Standing(double depth, Figure figure, Tile rock,
+                            int px, int py, Facing facing) {
     }
 
     private final transient Sprites sprites;
@@ -53,6 +73,10 @@ final class MapPanel extends JPanel {
     private int tileSize = 1;
     private int originX;
     private int originY;
+
+    private final transient IsoCamera camera = new IsoCamera();
+    private boolean threeD = true;
+    private transient List<Standing> lastStanding = List.of();
 
     MapPanel(Sprites sprites, Scene scene) {
         this.sprites = sprites;
@@ -66,6 +90,22 @@ final class MapPanel extends JPanel {
     /** Shows another game. */
     void setScene(Scene scene) {
         this.scene = scene;
+        repaint();
+    }
+
+    /** Switches between the 2D view (from above) and the 3D view. */
+    void setThreeD(boolean threeD) {
+        this.threeD = threeD;
+        repaint();
+    }
+
+    boolean isThreeD() {
+        return threeD;
+    }
+
+    /** Turns the 3D view by quarter turns (+1 clockwise). */
+    void turn(int quarters) {
+        camera.turn(quarters);
         repaint();
     }
 
@@ -88,6 +128,11 @@ final class MapPanel extends JPanel {
         g.fillRect(0, 0, getWidth(), getHeight());
 
         Map map = scene.getSimulation().getMap();
+        if (threeD) {
+            paint3D(g, map);
+            g.dispose();
+            return;
+        }
         // The figures stand taller than a tile: keep room above the top row.
         tileSize = Math.max(8, (int) Math.min(
                 (getWidth() - 2 * PADDING) / (double) map.getWidth(),
@@ -263,24 +308,32 @@ final class MapPanel extends JPanel {
 
     private void drawFigures(Graphics2D g, Map map) {
         for (Figure figure : collectFigures(map)) {
+            double tx;
+            double ty;
             if (figure.view() == null) {
                 Tile tile = figure.being().getTile();
-                drawFigure(g, figure, tile.getX(), tile.getY());
+                tx = tile.getX();
+                ty = tile.getY();
             } else {
-                drawFigure(g, figure, figure.view().getX(), figure.view().getY());
+                tx = figure.view().getX();
+                ty = figure.view().getY();
             }
+            Facing facing = figure.view() == null ? Facing.DOWN : figure.view().getFacing();
+            drawFigure(g, figure, originX + (int) Math.round(tx * tileSize),
+                    originY + (int) Math.round(ty * tileSize), facing);
         }
     }
 
-    private void drawFigure(Graphics2D g, Figure figure, double tx, double ty) {
+    /**
+     * Draws a figure in the square of side tileSize whose top left corner
+     * is (px, py); its feet are near the bottom of the square.
+     */
+    private void drawFigure(Graphics2D g, Figure figure, int px, int py, Facing facing) {
         LivingBeing being = figure.being();
         BeingView view = figure.view();
         boolean master = view == null;
         boolean petrified = !master && view.isPetrified();
         Color house = HouseColors.of(being.getHouse());
-
-        int px = originX + (int) Math.round(tx * tileSize);
-        int py = originY + (int) Math.round(ty * tileSize);
 
         // Shadow
         g.setColor(new Color(0, 0, 0, 70));
@@ -288,7 +341,7 @@ final class MapPanel extends JPanel {
                 tileSize * 0.6, tileSize * 0.16));
 
         BufferedImage image = petrified ? sprites.statue(being.getHouse())
-                : currentFrame(being, view);
+                : currentFrame(being, view, facing);
         if (image != null) {
             Sprites.Anchor anchor = sprites.anchor(being.getHouse(), master);
             double scale = tileSize / 50.0;
@@ -318,7 +371,7 @@ final class MapPanel extends JPanel {
         }
     }
 
-    private BufferedImage currentFrame(LivingBeing being, BeingView view) {
+    private BufferedImage currentFrame(LivingBeing being, BeingView view, Facing facing) {
         boolean master = view == null;
         if (master) {
             BufferedImage[] frames = sprites.frames(being.getHouse(), true,
@@ -329,7 +382,7 @@ final class MapPanel extends JPanel {
         Sprites.Clip clip = switch (view.getPose()) {
             case CAST -> Sprites.Clip.CAST;
             case HURT -> Sprites.Clip.HURT;
-            default -> Sprites.Clip.walk(view.getFacing());
+            default -> Sprites.Clip.walk(facing);
         };
         BufferedImage[] frames = sprites.frames(being.getHouse(), false, clip);
         if (frames == null) {
@@ -427,8 +480,23 @@ final class MapPanel extends JPanel {
     private void drawEffects(Graphics2D g) {
         for (Effect effect : new ArrayList<>(scene.getEffects())) {
             double progress = effect.getProgress();
-            int x = originX + (int) Math.round(effect.getX() * tileSize);
-            int y = originY + (int) Math.round(effect.getY() * tileSize);
+            int x;
+            int y;
+            if (!threeD) {
+                x = originX + (int) Math.round(effect.getX() * tileSize);
+                y = originY + (int) Math.round(effect.getY() * tileSize);
+            } else if (effect.getKind() == Effect.Kind.METEOR) {
+                // In 3D the meteorite falls straight from the sky.
+                Point2D.Double target = groundPoint(effect.getTargetX(), effect.getTargetY());
+                x = (int) Math.round(target.x - (1 - progress) * tileSize * 0.8);
+                y = (int) Math.round(target.y - (1 - progress) * tileSize * 5);
+            } else {
+                // At the height of the body of a standing figure.
+                Point2D.Double point = groundPoint(effect.getX(), effect.getY());
+                double lift = effect.getKind() == Effect.Kind.BUBBLE ? 0.2 : 0.45;
+                x = (int) Math.round(point.x);
+                y = (int) Math.round(point.y - tileSize * lift);
+            }
             switch (effect.getKind()) {
                 case ENVELOPE -> {
                     int width = Math.max(14, (int) (tileSize * 0.4));
@@ -505,11 +573,206 @@ final class MapPanel extends JPanel {
     }
 
     // ------------------------------------------------------------------
+    // 3D view (bonus)
+    // ------------------------------------------------------------------
+
+    /**
+     * Paints the isometric view: the slab under the map, the ground (grass,
+     * SafeZones and ways home, drawn flat and then projected), the raised
+     * SafeZones, then the rocks and characters from the back to the front.
+     */
+    private void paint3D(Graphics2D g, Map map) {
+        camera.layout(getWidth(), getHeight(), map.getWidth(), map.getHeight(),
+                PADDING, 2.6, SLAB_HEIGHT * IsoCamera.HEIGHT + 0.2);
+        BufferedImage ground = paintGround(map);
+        // The figures are drawn in a square a bit wider than a diamond.
+        tileSize = Math.max(8, (int) Math.round(camera.getHalf() * 1.9));
+
+        Color earth = new Color(0x6b4a2b);
+        drawBox(g, 0, 0, map.getWidth(), map.getHeight(), -SLAB_HEIGHT, 0, earth);
+
+        Graphics2D flat = (Graphics2D) g.create();
+        flat.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        AffineTransform transform = camera.groundTransform();
+        transform.scale(1.0 / GROUND_PIXELS, 1.0 / GROUND_PIXELS);
+        flat.transform(transform);
+        flat.drawImage(ground, 0, 0, null);
+        flat.dispose();
+
+        for (SafeZone zone : map.getSafeZones()) {
+            drawRaisedZone(g, zone, ground);
+        }
+
+        List<Standing> standing = collectStanding(map);
+        for (Standing item : standing) {
+            if (item.rock() != null) {
+                paintRock(g, item.px(), item.py(), tileSize * 4 / 5);
+            } else {
+                drawFigure(g, item.figure(), item.px(), item.py(), item.facing());
+            }
+        }
+        lastStanding = standing;
+        drawEffects(g);
+    }
+
+    /** Draws the terrain, the SafeZones and the ways home seen from above, into an image. */
+    private BufferedImage paintGround(Map map) {
+        BufferedImage image = new BufferedImage(map.getWidth() * GROUND_PIXELS,
+                map.getHeight() * GROUND_PIXELS, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = image.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                RenderingHints.VALUE_ANTIALIAS_ON);
+        int savedTile = tileSize;
+        int savedX = originX;
+        int savedY = originY;
+        tileSize = GROUND_PIXELS;
+        originX = 0;
+        originY = 0;
+        drawTerrain(g, map);
+        drawZones(g, map);
+        drawRoutesHome(g, map);
+        tileSize = savedTile;
+        originX = savedX;
+        originY = savedY;
+        g.dispose();
+        return image;
+    }
+
+    /** A SafeZone as a platform: its walls, then its ground lifted to the top. */
+    private void drawRaisedZone(Graphics2D g, SafeZone zone, BufferedImage ground) {
+        Color house = HouseColors.of(zone.getOwner());
+        drawBox(g, zone.getLeft(), zone.getTop(), zone.getWidth(), zone.getHeight(),
+                0, ZONE_HEIGHT, house.darker());
+
+        Graphics2D top = (Graphics2D) g.create();
+        top.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        top.translate(0, -ZONE_HEIGHT * IsoCamera.HEIGHT * camera.getHalf());
+        AffineTransform transform = camera.groundTransform();
+        transform.scale(1.0 / GROUND_PIXELS, 1.0 / GROUND_PIXELS);
+        top.transform(transform);
+        top.clipRect(zone.getLeft() * GROUND_PIXELS, zone.getTop() * GROUND_PIXELS,
+                zone.getWidth() * GROUND_PIXELS, zone.getHeight() * GROUND_PIXELS);
+        top.drawImage(ground, 0, 0, null);
+        top.dispose();
+    }
+
+    /**
+     * Draws the sides of a box that face the camera. The box covers the
+     * rectangle (left, top, width, height) of the map, between the heights
+     * bottom and top. The sides facing left and right get two shades.
+     */
+    private void drawBox(Graphics2D g, double left, double top, double width,
+                         double height, double bottom, double topHeight, Color colour) {
+        double right = left + width;
+        double down = top + height;
+        // Each side: its two corners and the direction it faces on the map.
+        double[][] sides = {
+                {left, top, right, top, 0, -1},
+                {right, top, right, down, 1, 0},
+                {right, down, left, down, 0, 1},
+                {left, down, left, top, -1, 0},
+        };
+        AffineTransform ground = camera.groundTransform();
+        for (double[] side : sides) {
+            Point2D.Double normal = new Point2D.Double(side[4], side[5]);
+            ground.deltaTransform(normal, normal);
+            if (normal.y <= 0) {
+                continue;
+            }
+            Point2D.Double a = camera.toScreen(side[0], side[1], topHeight);
+            Point2D.Double b = camera.toScreen(side[2], side[3], topHeight);
+            Point2D.Double c = camera.toScreen(side[2], side[3], bottom);
+            Point2D.Double d = camera.toScreen(side[0], side[1], bottom);
+            Path2D.Double face = new Path2D.Double();
+            face.moveTo(a.x, a.y);
+            face.lineTo(b.x, b.y);
+            face.lineTo(c.x, c.y);
+            face.lineTo(d.x, d.y);
+            face.closePath();
+            g.setColor(normal.x < 0 ? colour : colour.darker());
+            g.fill(face);
+            g.setColor(new Color(0, 0, 0, 90));
+            g.setStroke(new BasicStroke(1f));
+            g.draw(face);
+        }
+    }
+
+    /** The height of the ground under a point of the map, in tiles. */
+    private double heightAt(Map map, double x, double y) {
+        int tx = (int) Math.floor(x);
+        int ty = (int) Math.floor(y);
+        if (tx < 0 || ty < 0 || tx >= map.getWidth() || ty >= map.getHeight()) {
+            return 0;
+        }
+        return map.getTile(tx, ty).isInSafeZone() ? ZONE_HEIGHT : 0;
+    }
+
+    /** The screen point of a map point, on the ground (platforms included). */
+    private Point2D.Double groundPoint(double x, double y) {
+        Map map = scene.getSimulation().getMap();
+        return camera.toScreen(x, y, heightAt(map, x, y));
+    }
+
+    /** The rocks and the characters, sorted from the back to the front. */
+    private List<Standing> collectStanding(Map map) {
+        List<Standing> items = new ArrayList<>();
+        int rockSize = tileSize * 4 / 5;
+        for (int y = 0; y < map.getHeight(); y++) {
+            for (int x = 0; x < map.getWidth(); x++) {
+                Tile tile = map.getTile(x, y);
+                if (tile.hasObstacle() && !scene.getHiddenObstacles().contains(tile)) {
+                    Point2D.Double feet = camera.toScreen(x + 0.5, y + 0.5, 0);
+                    items.add(new Standing(feet.y, null, tile,
+                            (int) Math.round(feet.x - rockSize / 2.0),
+                            (int) Math.round(feet.y - rockSize * 0.8), null));
+                }
+            }
+        }
+        for (Figure figure : collectFigures(map)) {
+            double tx;
+            double ty;
+            Facing facing;
+            if (figure.view() == null) {
+                tx = figure.being().getTile().getX();
+                ty = figure.being().getTile().getY();
+                facing = Facing.DOWN;
+            } else {
+                tx = figure.view().getX();
+                ty = figure.view().getY();
+                facing = camera.onScreen(figure.view().getFacing());
+            }
+            Point2D.Double feet = groundPoint(tx + 0.5, ty + 0.5);
+            double depth = camera.toScreen(tx + 0.5, ty + 0.5, 0).y;
+            items.add(new Standing(depth + 0.01, figure, null,
+                    (int) Math.round(feet.x - tileSize / 2.0),
+                    (int) Math.round(feet.y - tileSize * 0.86), facing));
+        }
+        items.sort(Comparator.comparingDouble(Standing::depth));
+        return items;
+    }
+
+    // ------------------------------------------------------------------
     // Tooltip
     // ------------------------------------------------------------------
 
     @Override
     public String getToolTipText(MouseEvent event) {
+        if (threeD) {
+            // The nearest figure whose picture is under the mouse.
+            for (int i = lastStanding.size() - 1; i >= 0; i--) {
+                Standing standing = lastStanding.get(i);
+                if (standing.figure() != null
+                        && event.getX() >= standing.px() + tileSize / 5
+                        && event.getX() <= standing.px() + tileSize * 4 / 5
+                        && event.getY() >= standing.py() - tileSize / 3
+                        && event.getY() <= standing.py() + tileSize) {
+                    return standing.figure().being().describe();
+                }
+            }
+            return null;
+        }
         int tx = Math.floorDiv(event.getX() - originX, tileSize);
         int ty = Math.floorDiv(event.getY() - originY, tileSize);
         for (Figure figure : collectFigures(scene.getSimulation().getMap())) {

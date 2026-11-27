@@ -63,6 +63,16 @@ final class Effect {
         return kind;
     }
 
+    /** The x position where the effect ends (the target). */
+    double getTargetX() {
+        return toX;
+    }
+
+    /** The y position where the effect ends (the target). */
+    double getTargetY() {
+        return toY;
+    }
+
     /** The x position at the current progress. */
     double getX() {
         return fromX + (toX - fromX) * progress;
