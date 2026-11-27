@@ -3,7 +3,8 @@ package hogwarts.environment;
 import hogwarts.livingBeings.LivingBeing;
 
 /**
- * One box of the Map, identified by its column (x) and row (y).
+ * One box of the Map, identified by its column (x), its row (y) and its
+ * floor (level, 0 for the ground floor).
  *
  * A tile holds at most ONE thing: either an obstacle or one individual
  * (assignment rule). It may also belong to a SafeZone.
@@ -16,16 +17,27 @@ public class Tile {
 
     private final int x;
     private final int y;
+    private final int level;
     private boolean hasObstacle;
     private LivingBeing occupant;
     private SafeZone safeZone;
+    /** The other end of the stairs on this tile, or null (bonus: 3D world). */
+    private Tile stairs;
 
+    /** A tile of the ground floor. */
     public Tile(int x, int y) {
+        this(x, y, 0);
+    }
+
+    /** A tile of the given floor (0 is the ground floor). */
+    public Tile(int x, int y, int level) {
         this.x = x;
         this.y = y;
+        this.level = level;
         this.hasObstacle = false;
         this.occupant = null;
         this.safeZone = null;
+        this.stairs = null;
     }
 
     // ------------------------------------------------------------------
@@ -51,9 +63,9 @@ public class Tile {
         return hasObstacle || (occupant != null && !occupant.isActive());
     }
 
-    /** True if 'other' touches this tile, diagonals included (8-neighbourhood). */
+    /** True if 'other' touches this tile on the same floor, diagonals included (8-neighbourhood). */
     public boolean isNextTo(Tile other) {
-        if (other == null || other == this) {
+        if (other == null || other == this || other.level != level) {
             return false;
         }
         int dx = Math.abs(other.x - x);
@@ -70,6 +82,11 @@ public class Tile {
     // ------------------------------------------------------------------
     public int getX() { return x; }
     public int getY() { return y; }
+    /** The floor of the tile: 0 for the ground floor. */
+    public int getLevel() { return level; }
+    /** The tile at the other end of the stairs, or null if there are no stairs here. */
+    public Tile getStairs() { return stairs; }
+    public boolean hasStairs() { return stairs != null; }
     public boolean hasObstacle() { return hasObstacle; }
 
     /** The SafeZone this tile belongs to, or null. */
@@ -81,9 +98,12 @@ public class Tile {
     void setOccupant(LivingBeing occupant) { this.occupant = occupant; }
     void setObstacle(boolean hasObstacle) { this.hasObstacle = hasObstacle; }
     void setSafeZone(SafeZone safeZone) { this.safeZone = safeZone; }
+    void setStairs(Tile stairs) { this.stairs = stairs; }
 
     @Override
     public String toString() {
-        return "(" + x + "," + y + ")";
+        // Ground floor tiles keep the 2D notation.
+        return level == 0 ? "(" + x + "," + y + ")"
+                : "(" + x + "," + y + ", floor " + level + ")";
     }
 }

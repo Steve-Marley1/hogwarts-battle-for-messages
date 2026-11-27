@@ -77,6 +77,28 @@ public class Simulation {
             int studentsPerHouse,
             int maxSteps,
             List<String> initialMessages) {
+        this(width, height, 1, studentsPerHouse, maxSteps, initialMessages);
+    }
+
+    /**
+     * Creates a simulation on a map with several floors linked by stairs
+     * (bonus: 3D world). With one floor, it is the original simulation.
+     *
+     * @param width            the width of the map
+     * @param height           the height of the map
+     * @param levels           the number of floors, from 1 to Map.MAX_LEVELS
+     * @param studentsPerHouse the number of students in each house
+     * @param maxSteps         the maximum number of simulation steps
+     * @param initialMessages  the messages to distribute among students
+     * @throws IllegalArgumentException if the configuration is invalid
+     */
+    public Simulation(
+            int width,
+            int height,
+            int levels,
+            int studentsPerHouse,
+            int maxSteps,
+            List<String> initialMessages) {
 
         if (maxSteps < 1) {
             throw new IllegalArgumentException(
@@ -86,7 +108,7 @@ public class Simulation {
         // The Masters and the counters are static: start from a clean world.
         SimulationSetup.resetWorld();
 
-        this.map = new Map(width, height);
+        this.map = new Map(width, height, levels);
         // About 10% of the eligible tiles become obstacles.
         this.map.placeObstacles(OBSTACLE_RATIO);
         this.maxSteps = maxSteps;

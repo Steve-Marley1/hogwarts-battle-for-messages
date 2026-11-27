@@ -36,11 +36,14 @@ public class ShortestPathHoming implements HomingStrategy {
         Tile start = being.getTile();
         SafeZone home = map.getSafeZone(being.getHouse());
 
-        // cameBy[y][x] = direction of the last move that reached tile (x, y).
-        Direction[][] cameBy = new Direction[map.getHeight()][map.getWidth()];
-        boolean[][] seen = new boolean[map.getHeight()][map.getWidth()];
+        // For each reached tile: the move that reached it and the tile it came from.
+        // A node is a tile of any floor: stairs are edges between two floors.
+        int levels = map.getLevels();
+        Direction[][][] cameBy = new Direction[levels][map.getHeight()][map.getWidth()];
+        Tile[][][] cameFrom = new Tile[levels][map.getHeight()][map.getWidth()];
+        boolean[][][] seen = new boolean[levels][map.getHeight()][map.getWidth()];
         Deque<Tile> toVisit = new ArrayDeque<>();
-        seen[start.getY()][start.getX()] = true;
+        seen[start.getLevel()][start.getY()][start.getX()] = true;
         toVisit.add(start);
 
         Tile goal = null;
@@ -48,11 +51,19 @@ public class ShortestPathHoming implements HomingStrategy {
             Tile current = toVisit.poll();
             for (Direction d : allowed) {
                 Tile next = map.getNextTile(current, d);
-                if (next == null || seen[next.getY()][next.getX()] || !map.canEnter(being, next)) {
+                if (next == null || !map.canEnter(being, next)) {
                     continue;
                 }
-                seen[next.getY()][next.getX()] = true;
-                cameBy[next.getY()][next.getX()] = d;
+                // Stepping on stairs leads to the other floor (bonus: 3D world).
+                if (next.hasStairs() && !next.getStairs().isBlocked()) {
+                    next = next.getStairs();
+                }
+                if (seen[next.getLevel()][next.getY()][next.getX()]) {
+                    continue;
+                }
+                seen[next.getLevel()][next.getY()][next.getX()] = true;
+                cameBy[next.getLevel()][next.getY()][next.getX()] = d;
+                cameFrom[next.getLevel()][next.getY()][next.getX()] = current;
                 if (home.contains(next)) {
                     goal = next;
                     break;
@@ -69,9 +80,8 @@ public class ShortestPathHoming implements HomingStrategy {
         LinkedList<Direction> path = new LinkedList<>();
         Tile tile = goal;
         while (tile != start) {
-            Direction d = cameBy[tile.getY()][tile.getX()];
-            path.addFirst(d);
-            tile = map.getTile(tile.getX() - d.getDx(), tile.getY() - d.getDy());
+            path.addFirst(cameBy[tile.getLevel()][tile.getY()][tile.getX()]);
+            tile = cameFrom[tile.getLevel()][tile.getY()][tile.getX()];
         }
 
         return new ArrayList<>(path.subList(0, Math.min(steps, path.size())));

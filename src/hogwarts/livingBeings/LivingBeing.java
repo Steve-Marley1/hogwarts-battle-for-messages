@@ -148,6 +148,7 @@ public abstract class LivingBeing {
                     + " (planned steps: " + route.size() + ").";
 
             walk(map, route);
+            noteStairs();
         } else {
             state = AgentState.EXPLORING;
 
@@ -157,6 +158,19 @@ public abstract class LivingBeing {
                     + " (planned steps: " + steps + ").";
 
             walk(map, Collections.nCopies(steps, chosen));
+            noteStairs();
+        }
+    }
+
+    /** Adds the stairs taken during the turn to the movement report (bonus: 3D world). */
+    private void noteStairs() {
+        for (int i = 1; i < lastPath.size(); i++) {
+            int from = lastPath.get(i - 1).getLevel();
+            int to = lastPath.get(i).getLevel();
+            if (from != to) {
+                lastTurnReason += " Took the stairs " + (to > from ? "up" : "down")
+                        + " to " + (to == 0 ? "the ground floor" : "floor " + to) + ".";
+            }
         }
     }
 
@@ -226,6 +240,14 @@ public abstract class LivingBeing {
             map.moveBeing(this, next);
             lastTurnTilesMoved++;
             lastPath.add(tile);
+
+            // Bonus (3D world): stairs take the walker to the other floor,
+            // if nobody stands at the other end. It is part of the same step.
+            Tile otherEnd = tile.getStairs();
+            if (otherEnd != null && otherEnd.isFree()) {
+                map.moveBeing(this, otherEnd);
+                lastPath.add(tile);
+            }
 
             if (isInOwnSafeZone()) {
                 deliverToMaster();
@@ -453,7 +475,7 @@ public abstract class LivingBeing {
         if (isInOwnSafeZone()) {
             return route;
         }
-        int limit = map.getWidth() + map.getHeight();
+        int limit = (map.getWidth() + map.getHeight()) * map.getLevels();
         Tile current = tile;
         for (Direction d : homingStrategy.planRoute(this, map, movementDirections, limit)) {
             Tile next = map.getNextTile(current, d);
@@ -461,6 +483,10 @@ public abstract class LivingBeing {
                 break;
             }
             route.add(next);
+            if (next.hasStairs() && !next.getStairs().isBlocked()) {
+                next = next.getStairs();
+                route.add(next);
+            }
             current = next;
             if (map.getSafeZone(getHouse()).contains(next)) {
                 break;

@@ -26,15 +26,12 @@ public class Meteor extends RandomEvent {
     @Override
     protected EventOutcome happen(Map map, List<LivingBeing> students) {
         List<Tile> targets = new ArrayList<>();
-        for (int y = 0; y < map.getHeight(); y++) {
-            for (int x = 0; x < map.getWidth(); x++) {
-                Tile tile = map.getTile(x, y);
-                LivingBeing occupant = tile.getOccupant();
-                boolean hitsStudent = occupant != null && occupant.isActive()
-                        && !(occupant instanceof Master);
-                if (!tile.isInSafeZone() && (tile.isFree() || hitsStudent)) {
-                    targets.add(tile);
-                }
+        for (Tile tile : map.getAllTiles()) {
+            LivingBeing occupant = tile.getOccupant();
+            boolean hitsStudent = occupant != null && occupant.isActive()
+                    && !(occupant instanceof Master);
+            if (!tile.isInSafeZone() && (tile.isFree() || hitsStudent)) {
+                targets.add(tile);
             }
         }
         if (targets.isEmpty()) {
