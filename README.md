@@ -67,8 +67,9 @@ java -cp out Main --console
 | `--stats N` | Plays N games with each homing strategy, without display, and prints statistics. See [Bonus](#bonus). |
 | `--seed S` | With `--console`: seed of the game, so it can be replayed. With `--stats`: seed of the first game (default 1). |
 | `--no-events` | With `--console` or `--stats`. Turns off meteorites and viruses. |
+| `--levels N` | With `--console` or `--stats`. Number of floors linked by stairs, from 1 to 3. The default is 1, the original map. See [Bonus](#bonus). |
 
-For example, `./run.sh --console --delay 500` pauses half a second after each step, and `./run.sh --stats 300` compares the two homing strategies over 300 games. Any other argument, or an option used in the wrong mode, prints a short usage message and exits with code 2.
+For example, `./run.sh --console --delay 500` pauses half a second after each step, `./run.sh --stats 300` compares the two homing strategies over 300 games, and `./run.sh --stats 200 --levels 2` does the same on a map with 2 floors. Any other argument, or an option used in the wrong mode, prints a short usage message and exits with code 2.
 
 ## The window
 
@@ -80,7 +81,7 @@ The map with the pixel-art characters is on the left and the console log is on t
 - **Play / Pause**: runs the steps one after the other.
 - **View**: "3D view" (on by default) shows the map in 3D, and "Turn left" and "Turn right" turn it by a quarter turn. Switch it off for the original 2D view from above. See [Bonus](#bonus).
 - **Speed**: from 0.25x to 4x.
-- **Next game** (second row, used when you click New game): students per house (1 to 8, default 3), maximum number of steps (1 to 1000, default 100), an optional seed, the way home of tired students (shortest path or direct) and the meteorites and virus (on by default). A blank seed gives a random game, and the same seed gives the same game.
+- **Next game** (second row, used when you click New game): students per house (1 to 8, default 3), maximum number of steps (1 to 1000, default 100), an optional seed, the number of floors (1 to 3, default 2), the way home of tired students (shortest path or direct) and the meteorites and virus (on by default). A blank seed gives a random game, and the same seed gives the same game.
 - **Bonus on the map**: a tired student shows its whole way home as a dashed line in its house colour. The line ends with a dot in its SafeZone, or with a red cross where it is blocked, which happens with the direct way but not with the shortest path. At the end of a step, a meteorite falls from the top of the map, and its crater or its victim appears only when it lands. A virus shows as a green cloud. A bubble names the victim each time.
 - **Status line**: step counter, the score of each house in its colour, the result when the game ends, the way home and events of the current game, the number of petrified students and the last random event.
 - **Log**: the Clear button empties it, and the check box hides the ASCII map lines.
@@ -148,6 +149,10 @@ GRYFFINDOR ......... SLYTHERIN
 RAVENCLAW .......... HUFFLEPUFF
 ```
 
+### Floors (bonus)
+
+With `--levels 2` or `3`, or the Floors setting of the window, the map has several floors of the same size. The SafeZones and the Masters are on the ground floor, and the upper floors are open fields with obstacles. Two stairs link each floor to the one above, at the same place on both floors. A student who steps on stairs comes out on the other floor during the same step, unless someone stands at the other end. Encounters only happen between students on the same floor. A tired student on an upper floor first heads for stairs going down. With 1 floor, the game is exactly the original one.
+
 ### Houses
 
 | House | Alliance | Directions | Tiles per turn |
@@ -211,7 +216,16 @@ The console shows them under "Random events" at each step and in the final histo
 
 With these seeds, the shortest path almost halves the number of petrified students and slightly raises the number of games in which a Master collects every message.
 
-**3D world** (`gui/IsoCamera`, `gui/MapPanel`). The window shows the map in 3D, in isometric view, with no external library. The map is a slab of earth, the SafeZones are raised platforms in the colour of their house, and the rocks, Masters and students stand upright. They are drawn from the back to the front, so the nearest ones hide the others. `IsoCamera` holds the projection: it turns the map by quarter turns around its middle and projects each point of the map onto the screen, and the characters face the direction in which they walk on screen. The grass, the SafeZones and the ways home are drawn flat and then projected onto the ground with the same transform. The meteorites fall straight from the sky. The simulation itself is unchanged: only the display is in 3D, and the 2D view is still available.
+**3D world**. The bonus is covered in two ways.
+
+- *A world with floors* (`environment/Map`, `environment/Tile`). Each tile has a floor (level), and stairs link two tiles one above the other (see [Floors](#floors-bonus)). The map is then a graph in 3D: the shortest path searches every floor and takes the stairs, while the direct way only heads for the nearest stairs going down. With 2 floors, the shortest path makes a big difference (`--stats 200 --levels 2`):
+
+| Strategy | Petrified students per game | Games where a Master got every message | Average step |
+|---|---|---|---|
+| direct | 3.52 | 132 of 200 | 55.1 |
+| shortest path | 0.83 | 182 of 200 | 56.4 |
+
+- *A 3D display* (`gui/IsoCamera`, `gui/MapPanel`). The window shows the map in 3D, in isometric view, with no external library. The map is a slab of earth, the SafeZones are raised platforms in the colour of their house, and the rocks, Masters and students stand upright. They are drawn from the back to the front, so the nearest ones hide the others. `IsoCamera` holds the projection: it turns the map by quarter turns around its middle and projects each point of the map onto the screen, and the characters face the direction in which they walk on screen. The grass, the SafeZones and the ways home are drawn flat and then projected onto the ground with the same transform. The meteorites fall straight from the sky. With several floors, the floors are stacked, ladders link the stairs, and a student who takes the stairs climbs the ladder. The 2D view is still available, with the floors side by side.
 
 Not implemented: the coordinated agents with limited knowledge (part (i) of the advanced bonus). Part (ii), the interchangeable policies compared over documented seeds, is covered by the Strategy pattern and `--stats`.
 

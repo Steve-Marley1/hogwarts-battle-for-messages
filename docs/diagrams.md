@@ -46,6 +46,7 @@ classDiagram
         -boolean randomEventsEnabled
         -List~EventOutcome~ lastRandomEvents
         +Simulation(int, int, int, int, List~String~)
+        +Simulation(int, int, int, int, int, List~String~)
         +run() void
         +run(long) void
         -pause(long)$ void
@@ -74,7 +75,9 @@ classDiagram
         -int games
         -long firstSeed
         -boolean randomEvents
+        -int levels
         +SimulationStatistics(int, long, boolean)
+        +SimulationStatistics(int, long, boolean, int)
         +run() void
         -play(HomingStrategy) Summary
     }
@@ -261,16 +264,24 @@ classDiagram
     }
     class Map {
         +int MIN_SIZE$
+        +int MAX_LEVELS$
+        +int STAIRS_PER_FLOOR$
         -int MAX_OBSTACLE_ATTEMPTS$
         +String LEGEND$
+        +String STAIRS_LEGEND$
         -int width
         -int height
-        -Tile[][] tiles
+        -int levels
+        -Tile[][][] tiles
         -SafeZone[] safeZones
         +Map(int, int)
+        +Map(int, int, int)
         +Map(int, int, int, int)
+        +Map(int, int, int, int, int)
         -createSafeZones(int, int) void
         -addSafeZone(SafeZone, Tile) void
+        -placeStairs() void
+        -canHoldStairs(Tile) boolean
         +placeObstacles(double) void
         +addObstacle(Tile) boolean
         -clearObstacles() void
@@ -278,15 +289,19 @@ classDiagram
         -allSafeZonesConnected() boolean
         -touchesReachedField(SafeZone, boolean[][]) boolean
         +getTile(int, int) Tile
+        +getTile(int, int, int) Tile
+        +getAllTiles() List~Tile~
         +getNeighbours(Tile) Tile[]
         +getNextTile(Tile, Direction) Tile
         +directionToSafeZone(LivingBeing) Direction
+        -nearestStairsDown(Tile) Tile
         +canEnter(LivingBeing, Tile) boolean
         +moveBeing(LivingBeing, Tile) void
         +placeInSafeZone(LivingBeing) Tile
         +getFreeTiles(SafeZone) List~Tile~
         +getWidth() int
         +getHeight() int
+        +getLevels() int
         +getSafeZone(House) SafeZone
         +getSafeZones() SafeZone[]
         +render() String
@@ -299,10 +314,13 @@ classDiagram
     class Tile {
         -int x
         -int y
+        -int level
         -boolean hasObstacle
         -LivingBeing occupant
         -SafeZone safeZone
+        -Tile stairs
         +Tile(int, int)
+        +Tile(int, int, int)
         +getOccupant() LivingBeing
         +isFree() boolean
         +isBlocked() boolean
@@ -310,11 +328,15 @@ classDiagram
         +isInSafeZone() boolean
         +getX() int
         +getY() int
+        +getLevel() int
+        +getStairs() Tile
+        +hasStairs() boolean
         +hasObstacle() boolean
         +getSafeZone() SafeZone
         ~setOccupant(LivingBeing) void
         ~setObstacle(boolean) void
         ~setSafeZone(SafeZone) void
+        ~setStairs(Tile) void
         +toString() String
     }
     class SafeZone {
@@ -363,6 +385,7 @@ classDiagram
         #getMaster()* Master
         #takeTurn(Map, Direction[], int) void
         -walk(Map, List~Direction~) void
+        -noteStairs() void
         -startPath() void
         -stopWalking(String, int) void
         -rest() void
@@ -593,6 +616,7 @@ classDiagram
     EncounterEvent --> "0..2" DuelSpell : spellA, spellB
     EncounterEvent --> "0..1" Tile : at
     Map "1" *-- "*" Tile : tiles
+    Tile "0..1" --> "0..1" Tile : stairs
     Map "1" *-- "4" SafeZone : safeZones
     Map ..> RandomGenerator : places obstacles with
     Tile "*" --> "0..1" SafeZone : part of
@@ -685,6 +709,7 @@ classDiagram
         -JButton turnRight
         -JSpinner students
         -JSpinner maxSteps
+        -JSpinner floors
         -JTextField seed
         -JComboBox~String~ homing
         -JCheckBox events
@@ -693,6 +718,7 @@ classDiagram
         ~getSpeed() double
         ~getStudentsPerHouse() int
         ~getMaxSteps() int
+        ~getFloors() int
         ~getSeedText() String
         ~getHomingStrategy() HomingStrategy
         ~getHomingLabel() String
@@ -719,6 +745,10 @@ classDiagram
         -int GROUND_PIXELS$
         -double ZONE_HEIGHT$
         -double SLAB_HEIGHT$
+        -double FLOOR_GAP$
+        -double LABEL_ROOM$
+        -double FIGURE_ROOM$
+        -int levelStride
         -IsoCamera camera
         -boolean threeD
         -List~Standing~ lastStanding
@@ -728,17 +758,26 @@ classDiagram
         ~isThreeD() boolean
         ~turn(int) void
         -paint3D(Graphics2D, Map) void
-        -paintGround(Map) BufferedImage
+        -drawStanding(Graphics2D, Standing, double) void
+        -floorRise(Map)$ double
+        -drawGroundImage(Graphics2D, BufferedImage, double, Rectangle) void
+        -drawLadder(Graphics2D, Tile, double) void
+        -paintGround(Map, int) BufferedImage
         -drawRaisedZone(Graphics2D, SafeZone, BufferedImage) void
         -drawBox(Graphics2D, double, double, double, double, double, double, Color) void
-        -heightAt(Map, double, double) double
-        -groundPoint(double, double) Point2D.Double
-        -collectStanding(Map) List~Standing~
+        -heightAt(Map, double, double, double) double
+        -groundPoint(double, double, double) Point2D.Double
+        -collectStanding(Map, double) List~Standing~
+        -screenX(double, double) int
+        -screenY(double) int
+        -paintStairs(Graphics2D, int, int, int, boolean)$ void
+        -drawFloorNames(Graphics2D, int) void
+        -floorName(int)$ String
         #paintComponent(Graphics) void
-        -drawTerrain(Graphics2D, Map) void
+        -drawTerrain(Graphics2D, Map, int) void
         -drawZones(Graphics2D, Map) void
-        -drawObstacles(Graphics2D, Map) void
-        -drawRoutesHome(Graphics2D, Map) void
+        -drawObstacles(Graphics2D, Map, int) void
+        -drawRoutesHome(Graphics2D, Map, int) void
         -paintRock(Graphics2D, int, int, int) void
         -collectFigures(Map) List~Figure~
         -drawFigures(Graphics2D, Map) void
@@ -767,9 +806,11 @@ classDiagram
     }
     class Standing["MapPanel.Standing"] {
         <<record>>
+        -double level
         -double depth
         -Figure figure
         -Tile rock
+        -Tile ladder
         -int px
         -int py
         -Facing facing
@@ -861,6 +902,7 @@ classDiagram
         -LivingBeing being
         -double x
         -double y
+        -double level
         -Facing facing
         -Pose pose
         -double poseTime
@@ -873,6 +915,8 @@ classDiagram
         ~getX() double
         ~getY() double
         ~setPosition(double, double) void
+        ~getLevel() double
+        ~setLevel(double) void
         ~getFacing() Facing
         ~setFacing(Facing) void
         ~getPose() Pose
@@ -897,6 +941,7 @@ classDiagram
         -String text
         -Color color
         -double progress
+        -double level
         -Effect(Kind, double, double, double, double, String, Color)
         ~envelope(double, double, double, double)$ Effect
         ~flash(double, double, Color)$ Effect
@@ -910,6 +955,8 @@ classDiagram
         ~getColor() Color
         ~getTargetX() double
         ~getTargetY() double
+        ~onLevel(double) Effect
+        ~getLevel() double
         ~getProgress() double
         ~setProgress(double) void
     }
@@ -1205,6 +1252,8 @@ flowchart TD
     NO_DUEL["No duel"]
     CONFRONT["Duel: winner takes 1 to 3 messages from the loser"]
     STEP_ON["Move one tile"]
+    STAIRS{"Stairs here, other end free?"}
+    CLIMB["Go to the other floor (same step)"]
     IN_OWN_ZONE{"Inside own SafeZone?"}
     DELIVER["Master copies the student's messages"]
     SPEND_EP["-1 EP"]
@@ -1255,7 +1304,10 @@ flowchart TD
     EXCHANGE_MESSAGES --> MORE_AGENTS
     NO_DUEL --> MORE_AGENTS
     CONFRONT --> MORE_AGENTS
-    STEP_ON --> IN_OWN_ZONE
+    STEP_ON --> STAIRS
+    STAIRS -->|"[yes]"| CLIMB
+    STAIRS -->|"[no]"| IN_OWN_ZONE
+    CLIMB --> IN_OWN_ZONE
     IN_OWN_ZONE -->|"[yes]"| DELIVER
     DELIVER -->|"[going home: stop here]"| MORE_AGENTS
     DELIVER -->|"[otherwise]"| MORE_TILES
