@@ -72,6 +72,7 @@ final class GameController implements ControlPanel.Listener {
         Simulation game;
         try {
             game = new Simulation(MAP_SIZE, MAP_SIZE,
+                    controlPanel.getFloors(),
                     controlPanel.getStudentsPerHouse(),
                     controlPanel.getMaxSteps(),
                     Simulation.DEFAULT_MESSAGES);

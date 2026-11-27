@@ -69,7 +69,9 @@ final class StatusPanel extends JPanel {
         }
 
         // Bonus: the settings of this game and its random events.
-        bonusLabel.setText("|  Way home: " + simulation.getHomingStrategyName()
+        int floors = simulation.getMap().getLevels();
+        bonusLabel.setText("|  " + (floors > 1 ? floors + " floors  |  " : "")
+                + "Way home: " + simulation.getHomingStrategyName()
                 + "  |  Meteorites & virus: "
                 + (simulation.isRandomEventsEnabled() ? "on" : "off")
                 + "  |  Petrified: " + simulation.countPetrified());

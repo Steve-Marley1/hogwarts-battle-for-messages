@@ -1,5 +1,6 @@
 package hogwarts.gui;
 
+import hogwarts.environment.Map;
 import hogwarts.livingBeings.homing.DirectHoming;
 import hogwarts.livingBeings.homing.HomingStrategy;
 import hogwarts.livingBeings.homing.ShortestPathHoming;
@@ -51,6 +52,7 @@ final class ControlPanel extends JPanel {
     private final JButton turnRight = new JButton("Turn right");
     private final JSpinner students = new JSpinner(new SpinnerNumberModel(3, 1, 8, 1));
     private final JSpinner maxSteps = new JSpinner(new SpinnerNumberModel(100, 1, 1000, 1));
+    private final JSpinner floors = new JSpinner(new SpinnerNumberModel(2, 1, Map.MAX_LEVELS, 1));
     private final JTextField seed = new JTextField(8);
     private final JComboBox<String> homing = new JComboBox<>(new String[]{"Shortest path", "Direct"});
     private final JCheckBox events = new JCheckBox("Meteorites & virus", true);
@@ -95,6 +97,9 @@ final class ControlPanel extends JPanel {
         settings.add(maxSteps);
         settings.add(new JLabel("Seed"));
         settings.add(seed);
+        floors.setToolTipText("Bonus (3D world): floors linked by stairs; 1 is the original map");
+        settings.add(new JLabel("  Floors"));
+        settings.add(floors);
         homing.setToolTipText("How tired students go home (bonus: shortest path on a graph)");
         settings.add(new JLabel("  Way home"));
         settings.add(homing);
@@ -129,6 +134,11 @@ final class ControlPanel extends JPanel {
 
     int getMaxSteps() {
         return (Integer) maxSteps.getValue();
+    }
+
+    /** Number of floors of the next game (bonus: 3D world). */
+    int getFloors() {
+        return (Integer) floors.getValue();
     }
 
     /** The text of the seed field, trimmed (empty for a random game). */

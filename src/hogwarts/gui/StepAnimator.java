@@ -133,9 +133,10 @@ final class StepAnimator {
         double y = tile.getY() + 0.5;
         boolean meteor = outcome.kind() == EventOutcome.Kind.METEOR;
         LivingBeing victim = outcome.victim();
+        int level = tile.getLevel();
 
         if (meteor) {
-            stages.add(effectStage(FALL_MS, () -> List.of(Effect.meteor(x, y))));
+            stages.add(effectStage(FALL_MS, () -> List.of(Effect.meteor(x, y).onLevel(level))));
         }
 
         String label;
@@ -150,7 +151,7 @@ final class StepAnimator {
             }
             Effect impact = meteor ? Effect.flash(x, y, new Color(0xff7a1a))
                     : Effect.virus(x, y);
-            return List.of(impact, Effect.bubble(x, y, label));
+            return List.of(impact.onLevel(level), Effect.bubble(x, y, label).onLevel(level));
         }));
 
         BeingView view = victim == null ? null : scene.viewOf(victim);
@@ -177,12 +178,16 @@ final class StepAnimator {
                     view.setPosition(
                             from.getX() + (to.getX() - from.getX()) * fraction,
                             from.getY() + (to.getY() - from.getY()) * fraction);
+                    // On stairs, the student climbs to the other floor.
+                    view.setLevel(from.getLevel()
+                            + (to.getLevel() - from.getLevel()) * fraction);
                     view.setFacing(Facing.between(from, to));
                     view.setPoseTime(progress * duration);
                 },
                 () -> {
                     Tile last = path.get(segments);
                     view.setPosition(last.getX(), last.getY());
+                    view.setLevel(last.getLevel());
                     view.play(BeingView.Pose.IDLE);
                 }));
     }
@@ -205,8 +210,8 @@ final class StepAnimator {
             double[] a = centreOf(event.a());
             double[] b = centreOf(event.b());
             return List.of(
-                    Effect.flash(a[0], a[1], HouseColors.of(event.a().getHouse())),
-                    Effect.flash(b[0], b[1], HouseColors.of(event.b().getHouse())));
+                    Effect.flash(a[0], a[1], HouseColors.of(event.a().getHouse())).onLevel(a[2]),
+                    Effect.flash(b[0], b[1], HouseColors.of(event.b().getHouse())).onLevel(b[2]));
         }));
     }
 
@@ -215,8 +220,8 @@ final class StepAnimator {
             double[] a = centreOf(event.a());
             double[] b = centreOf(event.b());
             return List.of(
-                    Effect.envelope(a[0], a[1], b[0], b[1]),
-                    Effect.envelope(b[0], b[1], a[0], a[1]));
+                    Effect.envelope(a[0], a[1], b[0], b[1]).onLevel(a[2]),
+                    Effect.envelope(b[0], b[1], a[0], a[1]).onLevel(b[2]));
         }));
     }
 
@@ -228,14 +233,14 @@ final class StepAnimator {
             double[] student = centreOf(event.a());
             Tile masterTile = event.b().getTile();
             return List.of(Effect.envelope(student[0], student[1],
-                    masterTile.getX() + 0.5, masterTile.getY() + 0.5));
+                    masterTile.getX() + 0.5, masterTile.getY() + 0.5).onLevel(masterTile.getLevel()));
         }));
     }
 
     private void planBubble(EncounterEvent event) {
         stages.add(effectStage(BUBBLE_MS, () -> {
             double[] c = centreOf(event.a());
-            return List.of(Effect.bubble(c[0], c[1], "SafeZone: no duel"));
+            return List.of(Effect.bubble(c[0], c[1], "SafeZone: no duel").onLevel(c[2]));
         }));
     }
 
@@ -250,8 +255,8 @@ final class StepAnimator {
                     double[] a = centreOf(event.a());
                     double[] b = centreOf(event.b());
                     bubbles.clear();
-                    bubbles.add(Effect.bubble(a[0], a[1], spellName(event.spellA())));
-                    bubbles.add(Effect.bubble(b[0], b[1], spellName(event.spellB())));
+                    bubbles.add(Effect.bubble(a[0], a[1], spellName(event.spellA())).onLevel(a[2]));
+                    bubbles.add(Effect.bubble(b[0], b[1], spellName(event.spellB())).onLevel(b[2]));
                     play(viewA, BeingView.Pose.CAST);
                     play(viewB, BeingView.Pose.CAST);
                     scene.getEffects().addAll(bubbles);
@@ -313,14 +318,14 @@ final class StepAnimator {
                 () -> scene.getEffects().removeAll(effects));
     }
 
-    /** The middle of the tile where a being is drawn, in tile units. */
+    /** The middle of the tile where a being is drawn, in tile units, and its floor. */
     private double[] centreOf(LivingBeing being) {
         BeingView view = scene.viewOf(being);
         if (view != null) {
-            return new double[]{view.getX() + 0.5, view.getY() + 0.5};
+            return new double[]{view.getX() + 0.5, view.getY() + 0.5, view.getLevel()};
         }
         Tile tile = being.getTile();
-        return new double[]{tile.getX() + 0.5, tile.getY() + 0.5};
+        return new double[]{tile.getX() + 0.5, tile.getY() + 0.5, tile.getLevel()};
     }
 
     private static void play(BeingView view, BeingView.Pose pose) {

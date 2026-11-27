@@ -22,6 +22,8 @@ final class Effect {
     private final String text;
     private final Color color;
     private double progress;
+    /** The floor where the effect is drawn (bonus: 3D world). */
+    private double level;
 
     private Effect(Kind kind, double fromX, double fromY,
                    double toX, double toY, String text, Color color) {
@@ -57,6 +59,16 @@ final class Effect {
     /** A green cloud that swells around a point. */
     static Effect virus(double x, double y) {
         return new Effect(Kind.VIRUS, x, y, x, y, null, null);
+    }
+
+    /** Puts the effect on a floor and returns it. */
+    Effect onLevel(double level) {
+        this.level = level;
+        return this;
+    }
+
+    double getLevel() {
+        return level;
     }
 
     Kind getKind() {
