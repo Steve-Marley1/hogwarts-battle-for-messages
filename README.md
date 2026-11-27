@@ -283,4 +283,4 @@ The UML class, state and activity diagrams are available in [`docs/diagrams.md`]
 - Delia Fragă
 - Borshon Alfred Gomes
 - Steve-Marley Somo Toche
-- tinaafriyie
+- Ernestina Afriyie Amoako
