@@ -103,6 +103,16 @@ final class GameController implements ControlPanel.Listener {
     }
 
     @Override
+    public void onViewChanged(boolean threeD) {
+        mapPanel.setThreeD(threeD);
+    }
+
+    @Override
+    public void onTurn(int quarters) {
+        mapPanel.turn(quarters);
+    }
+
+    @Override
     public void onPlayPause() {
         playing = !playing;
         refreshControls();

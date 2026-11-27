@@ -14,6 +14,7 @@ import javax.swing.JPanel;
 import javax.swing.JSlider;
 import javax.swing.JSpinner;
 import javax.swing.JTextField;
+import javax.swing.JToggleButton;
 import javax.swing.SpinnerNumberModel;
 import java.awt.FlowLayout;
 
@@ -32,6 +33,12 @@ final class ControlPanel extends JPanel {
         void onStep();
 
         void onPlayPause();
+
+        /** The user switched between the 2D and the 3D view. */
+        void onViewChanged(boolean threeD);
+
+        /** The user turned the 3D view (+1 clockwise, -1 the other way). */
+        void onTurn(int quarters);
     }
 
     private final JButton newGame = new JButton("New game");
@@ -39,6 +46,9 @@ final class ControlPanel extends JPanel {
     private final JButton play = new JButton("Play");
     private final JSlider speed = new JSlider(25, 400, 100);
     private final JLabel speedLabel = new JLabel("1.00x");
+    private final JToggleButton view3d = new JToggleButton("3D view", true);
+    private final JButton turnLeft = new JButton("Turn left");
+    private final JButton turnRight = new JButton("Turn right");
     private final JSpinner students = new JSpinner(new SpinnerNumberModel(3, 1, 8, 1));
     private final JSpinner maxSteps = new JSpinner(new SpinnerNumberModel(100, 1, 1000, 1));
     private final JTextField seed = new JTextField(8);
@@ -59,6 +69,14 @@ final class ControlPanel extends JPanel {
         speed.addChangeListener(event ->
                 speedLabel.setText(String.format("%.2fx", getSpeed())));
         seed.setToolTipText("Leave empty for a random game");
+        view3d.setToolTipText("Bonus: isometric 3D view (switch off for the 2D view from above)");
+        view3d.addActionListener(event -> {
+            turnLeft.setEnabled(view3d.isSelected());
+            turnRight.setEnabled(view3d.isSelected());
+            listener.onViewChanged(view3d.isSelected());
+        });
+        turnLeft.addActionListener(event -> listener.onTurn(-1));
+        turnRight.addActionListener(event -> listener.onTurn(1));
 
         actions.add(newGame);
         actions.add(step);
@@ -66,6 +84,10 @@ final class ControlPanel extends JPanel {
         actions.add(new JLabel("Speed"));
         actions.add(speed);
         actions.add(speedLabel);
+        actions.add(new JLabel("   View"));
+        actions.add(view3d);
+        actions.add(turnLeft);
+        actions.add(turnRight);
 
         settings.add(new JLabel("Students per house"));
         settings.add(students);
